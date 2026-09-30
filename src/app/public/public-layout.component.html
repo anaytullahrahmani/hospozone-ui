@@ -1,0 +1,174 @@
+<!-- Utility strip -->
+<div class="topbar d-none d-md-block">
+  <div class="container d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-clock me-1"></i>{{ info.hours }}</span>
+    <span class="d-flex gap-4">
+      <a href="mailto:{{ info.email }}"><i class="bi bi-envelope me-1"></i>{{ info.email }}</a>
+      <a routerLink="/emergency" class="em"><i class="bi bi-telephone-fill me-1"></i>Emergency {{ info.emergency }}</a>
+    </span>
+  </div>
+</div>
+
+<header class="site-header" [class.scrolled]="scrolled()">
+  <div class="container d-flex align-items-center gap-3">
+    <a routerLink="/" class="brand" [attr.aria-label]="hospitalName + ' home'">
+      <span class="mark"><i class="bi bi-plus-lg"></i></span>
+      <span class="word"><b>{{ app.name }}</b><small>Hospital</small></span>
+    </a>
+
+    <nav class="main-nav d-none d-lg-flex" aria-label="Primary">
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Home</a>
+      <a routerLink="/about" routerLinkActive="active">About</a>
+      <div class="dd dd-dep">
+        <button type="button" class="dd-toggle" [class.active]="depMenuOpen()" (click)="depMenuOpen.set(!depMenuOpen())"
+                [attr.aria-expanded]="depMenuOpen()" aria-haspopup="true">
+          Departments <i class="bi bi-chevron-down small"></i>
+        </button>
+        <div class="mega fade-in" *ngIf="depMenuOpen()">
+          <div class="mega-grid">
+            <a *ngFor="let d of departments.active()" [routerLink]="['/departments', d.slug]" class="mega-item">
+              <i class="bi" [class]="'bi bi-' + d.icon"></i>
+              <span><b>{{ d.name }}</b><small>{{ d.shortDescription }}</small></span>
+            </a>
+          </div>
+          <div class="mega-foot">
+            <span class="text-muted small">Not sure which specialist you need?</span>
+            <a routerLink="/departments" class="link-arrow small">All departments <i class="bi bi-arrow-right"></i></a>
+          </div>
+        </div>
+      </div>
+      <a *ngFor="let n of nav.slice(2)" [routerLink]="n.path" routerLinkActive="active">{{ n.label }}</a>
+    </nav>
+
+    <div class="ms-auto d-flex align-items-center gap-2">
+      <a routerLink="/emergency" class="btn btn-sm btn-outline-danger btn-pill d-none d-xl-inline-flex align-items-center gap-1">
+        <i class="bi bi-heart-pulse"></i> Emergency
+      </a>
+      <a routerLink="/book-appointment" class="btn btn-sm btn-primary btn-pill d-none d-sm-inline-flex align-items-center gap-1">
+        <i class="bi bi-calendar-plus"></i> Book Appointment
+      </a>
+
+      <ng-container *ngIf="auth.user() as u; else loginTpl">
+        <a [routerLink]="u.role === 'patient' ? '/patient/notifications' : '/admin/notifications'" class="icon-btn position-relative" aria-label="Notifications">
+          <i class="bi bi-bell"></i>
+          <span class="dot-count" *ngIf="notifications.unreadCount()">{{ notifications.unreadCount() }}</span>
+        </a>
+        <div class="dd dd-user">
+          <button type="button" class="user-btn" (click)="userMenuOpen.set(!userMenuOpen())" [attr.aria-expanded]="userMenuOpen()" aria-haspopup="true">
+            <app-avatar [src]="u.avatar" [name]="u.name" [size]="32"></app-avatar>
+            <span class="d-none d-md-inline">{{ u.name.split(' ')[0] }}</span>
+            <i class="bi bi-chevron-down small"></i>
+          </button>
+          <div class="menu fade-in" *ngIf="userMenuOpen()">
+            <div class="px-3 py-2 border-bottom"><b class="d-block">{{ u.name }}</b><small class="text-muted text-capitalize">{{ u.role }}</small></div>
+            <a [routerLink]="portalLink()"><i class="bi bi-grid-1x2"></i>{{ u.role === 'patient' ? 'My Portal' : 'Staff Console' }}</a>
+            <a *ngIf="u.role === 'patient'" routerLink="/patient/appointments"><i class="bi bi-calendar2-week"></i>My Appointments</a>
+            <button type="button" (click)="logout()"><i class="bi bi-box-arrow-right"></i>Log out</button>
+          </div>
+        </div>
+      </ng-container>
+      <ng-template #loginTpl>
+        <div class="dd dd-user">
+          <button type="button" class="btn btn-sm btn-light btn-pill d-inline-flex align-items-center gap-1" (click)="userMenuOpen.set(!userMenuOpen())" [attr.aria-expanded]="userMenuOpen()" aria-haspopup="true">
+            <i class="bi bi-person-circle"></i><span class="d-none d-md-inline">Login</span>
+          </button>
+          <div class="menu fade-in" *ngIf="userMenuOpen()">
+            <a routerLink="/auth/login"><i class="bi bi-person"></i><span><b class="d-block">Patient Login</b><small class="text-muted">Reports, bills & appointments</small></span></a>
+            <a routerLink="/auth/staff-login"><i class="bi bi-shield-lock"></i><span><b class="d-block">Admin / Staff Login</b><small class="text-muted">Doctors, reception & admin</small></span></a>
+            <a routerLink="/auth/register"><i class="bi bi-person-plus"></i><span><b class="d-block">New Patient?</b><small class="text-muted">Create an account</small></span></a>
+          </div>
+        </div>
+      </ng-template>
+
+      <button type="button" class="icon-btn d-lg-none" (click)="toggleDrawer(true)" aria-label="Open menu" [attr.aria-expanded]="drawerOpen()">
+        <i class="bi bi-list fs-4"></i>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- Mobile drawer  -->
+<ng-container *ngIf="drawerOpen()">
+  <div class="drawer-backdrop" (click)="toggleDrawer(false)"></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-label="Menu">
+    <div class="d-flex align-items-center justify-content-between p-3 border-bottom">
+      <span class="brand"><span class="mark"><i class="bi bi-plus-lg"></i></span><span class="word"><b>{{ app.name }}</b></span></span>
+      <button type="button" class="btn-close" (click)="toggleDrawer(false)" aria-label="Close menu"></button>
+    </div>
+    <div class="drawer-hello" *ngIf="!auth.user()">
+      <b>Hello 👋</b>
+      <p class="small mb-2">Sign in to view reports, bills and appointments.</p>
+      <div class="d-flex gap-2">
+        <a routerLink="/auth/login" class="btn btn-sm btn-primary flex-fill">Patient Login</a>
+        <a routerLink="/auth/staff-login" class="btn btn-sm btn-outline-primary flex-fill">Staff Login</a>
+      </div>
+    </div>
+    <nav class="drawer-nav" aria-label="Mobile">
+      <a *ngFor="let n of nav" [routerLink]="n.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: !!n.exact }">{{ n.label }}</a>
+      <a routerLink="/departments" routerLinkActive="active">Departments</a>
+      <a routerLink="/book-appointment" routerLinkActive="active">Book Appointment</a>
+      <a routerLink="/emergency" class="text-emergency"><i class="bi bi-heart-pulse me-1"></i>Emergency Information</a>
+      <a *ngIf="auth.user()" [routerLink]="portalLink()">My Portal</a>
+      <button *ngIf="auth.user()" type="button" (click)="logout()">Log out</button>
+    </nav>
+    <div class="p-3 mt-auto small text-muted border-top">
+      <i class="bi bi-telephone me-1"></i>Emergency: <a [href]="'tel:' + info.emergency" class="fw-600">{{ info.emergency }}</a>
+    </div>
+  </aside>
+</ng-container>
+
+<main id="main">
+  <router-outlet></router-outlet>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="foot-cta">
+      <div>
+        <h2 class="h4 text-white mb-1">Need to see a specialist?</h2>
+        <p class="mb-0">Book online in under two minutes — confirmations arrive in your patient portal.</p>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <a routerLink="/book-appointment" class="btn btn-light btn-pill">Book Appointment</a>
+        <a [href]="'tel:' + info.emergency" class="btn btn-emergency btn-pill"><i class="bi bi-telephone-fill me-1"></i>{{ info.emergency }}</a>
+      </div>
+    </div>
+
+    <div class="row g-4 py-5">
+      <div class="col-lg-4">
+        <a routerLink="/" class="brand brand-light mb-3 d-inline-flex"><span class="mark"><i class="bi bi-plus-lg"></i></span><span class="word"><b>{{ app.name }}</b><small>Hospital</small></span></a>
+        <p class="small">{{ info.beds }}-bed NABH-accredited multispeciality hospital serving the NCR since {{ info.founded }}.</p>
+        <p class="small mb-1"><i class="bi bi-geo-alt me-2"></i>{{ info.address }}</p>
+        <p class="small mb-1"><i class="bi bi-telephone me-2"></i>{{ info.phone }}</p>
+        <p class="small"><i class="bi bi-envelope me-2"></i>{{ info.email }}</p>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <h3 class="fh">Hospital</h3>
+        <a routerLink="/about">About us</a><a routerLink="/facilities">Facilities</a><a routerLink="/services">Services</a><a routerLink="/contact">Contact</a><a routerLink="/emergency">Emergency</a>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <h3 class="fh">Departments</h3>
+        <a *ngFor="let d of departments.active().slice(0, 6)" [routerLink]="['/departments', d.slug]">{{ d.name }}</a>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <h3 class="fh">Patients</h3>
+        <a routerLink="/book-appointment">Book appointment</a><a routerLink="/doctors">Find a doctor</a><a routerLink="/auth/login">Patient portal</a><a routerLink="/auth/register">Register</a><a routerLink="/auth/staff-login">Staff login</a>
+      </div>
+      <div class="col-6 col-md-3 col-lg-2">
+        <h3 class="fh">Follow</h3>
+        <div class="social">
+          <a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+          <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+          <a href="#" aria-label="X"><i class="bi bi-twitter-x"></i></a>
+          <a href="#" aria-label="LinkedIn"><i class="bi bi-linkedin"></i></a>
+          <a href="#" aria-label="YouTube"><i class="bi bi-youtube"></i></a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>© {{ year }} {{ legalName }}</span>
+      <app-credit tone="dark"></app-credit>
+      <span class="d-flex gap-3"><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Patient rights</a></span>
+    </div>
+  </div>
+</footer>

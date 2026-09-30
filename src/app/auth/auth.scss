@@ -1,0 +1,24 @@
+.auth { min-height: 100vh; display: grid; grid-template-columns: 1.05fr 1fr; }
+@media (max-width: 991.98px) { .auth { grid-template-columns: 1fr; } .side { display: none !important; } }
+.side { background: var(--mn-gradient); color: #fff; padding: 40px 56px; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+.side.staff { background: linear-gradient(135deg, #0b1d2e 0%, #1e2a4a 60%, #3f3cbb 100%); }
+.side::after { content: ''; position: absolute; width: 420px; height: 420px; border-radius: 50%; background: rgba(255, 255, 255, 0.06); right: -140px; bottom: -140px; }
+.side h2 { color: #fff; font-size: 2rem; font-weight: 800; margin-top: auto; }
+.side p { color: rgba(255, 255, 255, 0.82); max-width: 440px; }
+.feat { display: flex; gap: 12px; margin-top: 14px; font-size: 0.9rem; }
+.feat i { width: 34px; height: 34px; border-radius: 10px; background: rgba(255, 255, 255, 0.14); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.main { display: flex; align-items: center; justify-content: center; padding: 32px 20px; background: #fff; }
+.box { width: 100%; max-width: 420px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: inherit; font-size: 1.25rem; }
+.brand .mark { width: 36px; height: 36px; border-radius: 10px; background: rgba(255, 255, 255, 0.18); display: inline-flex; align-items: center; justify-content: center; }
+.brand.dark .mark { background: var(--mn-gradient); color: #fff; }
+.brand b { font-weight: 800; }
+.switch { display: flex; background: var(--mn-canvas); border-radius: 12px; padding: 4px; margin-bottom: 24px; }
+.switch a { flex: 1; text-align: center; padding: 8px; border-radius: 9px; font-weight: 600; font-size: 0.85rem; color: var(--mn-muted); }
+.switch a.on { background: #fff; color: var(--mn-ink); box-shadow: var(--mn-shadow); }
+.demo { background: var(--mn-canvas); border-radius: 12px; padding: 14px; margin-top: 22px; font-size: 0.8rem; }
+.demo button { display: flex; width: 100%; justify-content: space-between; align-items: center; background: #fff; border: 1px solid var(--mn-line); border-radius: 8px; padding: 8px 12px; margin-top: 8px; font-size: 0.8rem; text-align: left; }
+.demo button:hover { border-color: var(--mn-primary); }
+.demo code { color: var(--mn-primary); font-size: 0.75rem; }
+.pw { position: relative; }
+.pw button { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: var(--mn-muted); padding: 6px; }

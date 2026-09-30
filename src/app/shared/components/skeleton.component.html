@@ -1,0 +1,18 @@
+<div *ngIf="variant === 'table'" class="p-3" aria-busy="true" aria-label="Loading">
+  <div class="skeleton mb-3" style="height: 14px; width: 30%"></div>
+  <div *ngFor="let r of rowsArr" class="d-flex gap-3 align-items-center py-2 border-top">
+    <div class="skeleton" style="width: 34px; height: 34px; border-radius: 50%"></div>
+    <div class="skeleton flex-grow-1" style="height: 12px"></div>
+    <div class="skeleton d-none d-md-block" style="width: 14%; height: 12px"></div>
+    <div class="skeleton d-none d-md-block" style="width: 10%; height: 20px; border-radius: 20px"></div>
+  </div>
+</div>
+<div *ngIf="variant === 'cards'" class="row g-3" aria-busy="true" aria-label="Loading">
+  <div class="col-sm-6 col-lg-3" *ngFor="let r of rowsArr">
+    <div class="mn-card p-3">
+      <div class="skeleton mb-3" style="height: 120px"></div>
+      <div class="skeleton mb-2" style="height: 14px; width: 70%"></div>
+      <div class="skeleton" style="height: 12px; width: 45%"></div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,250 @@
+<!-- ═══ HERO ═══ -->
+<section class="hero">
+  <div class="container position-relative">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-7">
+        <span class="hero-pill"><i class="bi bi-patch-check-fill"></i> NABH accredited · {{ info.beds }} beds · 24×7 emergency</span>
+        <h1 class="hero-title">Specialist care you can trust, <span>closer to home</span></h1>
+        <p class="hero-sub">{{ doctors.activeDoctors().length }} specialists across {{ departments.active().length }} departments. Book online, get reports on your phone and pay bills without the queue.</p>
+
+        <div class="search-card" role="search">
+          <div class="tabs" role="tablist" aria-label="Search type">
+            <button *ngFor="let t of tabs" type="button" role="tab" [attr.aria-selected]="tab() === t.key" [class.active]="tab() === t.key" (click)="tab.set(t.key)">
+              <i class="bi" [class]="'bi bi-' + t.icon"></i>{{ t.label }}
+            </button>
+          </div>
+          <form class="search-row" (ngSubmit)="search()">
+            <i class="bi bi-search"></i>
+            <label class="visually-hidden" for="heroSearch">{{ activeTab.placeholder }}</label>
+            <input id="heroSearch" name="q" [(ngModel)]="query" [placeholder]="activeTab.placeholder" autocomplete="off" />
+            <button class="btn btn-primary" type="submit">Search</button>
+          </form>
+          <div class="chips">
+            <span class="text-muted small me-1">Popular:</span>
+            <button type="button" *ngFor="let c of quickChips" (click)="chip(c)">{{ c }}</button>
+          </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 mt-4">
+          <a routerLink="/book-appointment" class="btn btn-light btn-lg btn-pill fw-bold px-4"><i class="bi bi-calendar-plus me-2"></i>Book Appointment</a>
+          <a routerLink="/doctors" class="btn btn-outline-light btn-lg btn-pill px-4">Find a Doctor</a>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="hero-side">
+          <div class="slot-card" *ngIf="nextSlot() as ns">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <span class="small fw-bold text-uppercase text-muted">Next available</span>
+              <span class="live"><i class="bi bi-circle-fill"></i> Live</span>
+            </div>
+            <div class="d-flex gap-3 align-items-center">
+              <app-avatar [src]="ns.doctor.photo" [name]="ns.doctor.name" [size]="56"></app-avatar>
+              <div>
+                <b class="d-block">{{ ns.doctor.name }}</b>
+                <small class="text-muted">{{ ns.doctor.specialization }}</small>
+              </div>
+            </div>
+            <div class="slot-when">
+              <div><small>{{ ns.dayLabel }}</small><b>{{ ns.slot.label }}</b></div>
+              <div><small>Fee</small><b>{{ ns.doctor.consultationFee | inr }}</b></div>
+              <a class="btn btn-primary btn-sm btn-pill" routerLink="/book-appointment"
+                 [queryParams]="{ department: ns.doctor.departmentId, doctor: ns.doctor.id, date: ns.date, time: ns.slot.time }">Book slot</a>
+            </div>
+          </div>
+
+          <div class="emergency-card">
+            <div class="d-flex gap-3 align-items-start">
+              <span class="pulse"><i class="bi bi-heart-pulse-fill"></i></span>
+              <div class="flex-grow-1">
+                <b class="d-block">Medical emergency?</b>
+                <small>Trauma, stroke & cardiac teams on standby 24×7</small>
+              </div>
+            </div>
+            <div class="d-flex gap-2 mt-3">
+              <a [href]="'tel:' + info.emergency" class="btn btn-emergency btn-sm flex-fill"><i class="bi bi-telephone-fill me-1"></i>{{ info.emergency }}</a>
+              <a routerLink="/emergency" class="btn btn-light btn-sm">Details</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ STATS ═══ -->
+<div class="container">
+  <div class="stats-strip mn-card">
+    <div class="stat" *ngFor="let s of stats()">
+      <i class="bi" [class]="'bi bi-' + s.icon"></i>
+      <div><b>{{ s.value }}</b><small>{{ s.label }}</small></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ QUICK ACTIONS ═══ -->
+<section class="section-sm">
+  <div class="container">
+    <div class="row g-3">
+      <div class="col-6 col-lg-3" *ngFor="let q of quickActions">
+        <a [routerLink]="q.link" class="qa mn-card card-lift">
+          <span class="qa-ico"><i class="bi" [class]="'bi bi-' + q.icon"></i></span>
+          <span><b>{{ q.title }}</b><small>{{ q.text }}</small></span>
+          <i class="bi bi-chevron-right ms-auto d-none d-md-block text-muted"></i>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ DEPARTMENTS ═══ -->
+<section class="section pt-3">
+  <div class="container">
+    <app-section-header title="Centres of excellence" subtitle="Explore our specialities and the doctors who lead them" link="/departments" linkText="All departments"></app-section-header>
+    <div class="h-scroll">
+      <app-department-card *ngFor="let d of departments.active()" [department]="d"></app-department-card>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ DOCTORS ═══ -->
+<section class="section bg-canvas">
+  <div class="container">
+    <app-section-header title="Meet our specialists" subtitle="Highly rated consultants accepting new patients" link="/doctors" linkText="View all doctors"></app-section-header>
+    <div class="h-scroll">
+      <app-doctor-card *ngFor="let d of featuredDoctors()" [doctor]="d" [compact]="true"></app-doctor-card>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ ABOUT + WHY US ═══ -->
+<section class="section">
+  <div class="container">
+    <div class="row g-4 g-lg-5 align-items-center">
+      <div class="col-lg-6">
+        <div class="about-art">
+          <div class="tile t1"><i class="bi bi-hospital"></i><b>{{ info.beds }}</b><small>Beds</small></div>
+          <div class="tile t2"><i class="bi bi-heart-pulse"></i><b>4,000+</b><small>Cardiac procedures / yr</small></div>
+          <div class="tile t3"><i class="bi bi-people"></i><b>1,100+</b><small>Clinical staff</small></div>
+          <div class="tile t4"><i class="bi bi-star-fill"></i><b>4.8 / 5</b><small>Patient rating</small></div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <span class="eyebrow">About {{ app.name }}</span>
+        <h2 class="h2 mt-2">A hospital built around people, not paperwork</h2>
+        <p class="text-muted">Since {{ info.founded }}, {{ app.name }} has grown from a 60-bed nursing home into a multispeciality hospital on the Noida Expressway. We combine experienced clinicians with digital workflows, so your appointment, prescription, lab report and bill all live in one place.</p>
+        <div class="row g-3 mt-2">
+          <div class="col-sm-6" *ngFor="let w of whyUs">
+            <div class="why">
+              <i class="bi" [class]="'bi bi-' + w.icon"></i>
+              <div><b>{{ w.title }}</b><small>{{ w.text }}</small></div>
+            </div>
+          </div>
+        </div>
+        <a routerLink="/about" class="btn btn-soft btn-pill mt-4">More about us</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ SERVICES ═══ -->
+<section class="section bg-canvas">
+  <div class="container">
+    <app-section-header title="Medical services" subtitle="Diagnostics, procedures and care programmes" link="/services" linkText="All services"></app-section-header>
+    <div class="row g-3">
+      <div class="col-sm-6 col-lg-4" *ngFor="let d of departments.active().slice(0, 6)">
+        <div class="svc mn-card h-100">
+          <span class="svc-ico" [style.background]="toneFor(d.slug)[0]" [style.color]="toneFor(d.slug)[1]"><i class="bi" [class]="'bi bi-' + d.icon"></i></span>
+          <div>
+            <h3 class="h6 mb-2">{{ d.name }}</h3>
+            <ul><li *ngFor="let s of d.services.slice(0, 3)">{{ s }}</li></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ FACILITIES ═══ -->
+<section class="section">
+  <div class="container">
+    <app-section-header title="World-class facilities" subtitle="Infrastructure designed for safety and speed" link="/facilities" linkText="Explore facilities"></app-section-header>
+    <div class="h-scroll">
+      <div class="fac mn-card card-lift" *ngFor="let f of facilities">
+        <div class="fac-art" [style.background]="'linear-gradient(135deg,' + toneFor(f.image)[0] + ', #fff)'"><i class="bi" [class]="'bi bi-' + f.icon" [style.color]="toneFor(f.image)[1]"></i></div>
+        <div class="p-3"><h3 class="h6 mb-1">{{ f.name }}</h3><p class="small text-muted mb-0">{{ f.description }}</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ TESTIMONIALS ═══ -->
+<section class="section bg-canvas">
+  <div class="container">
+    <app-section-header title="Stories from our patients" subtitle="Real experiences, shared with permission"></app-section-header>
+    <div class="h-scroll">
+      <figure class="testi mn-card" *ngFor="let t of testimonials">
+        <div class="stars" [attr.aria-label]="t.rating + ' out of 5 stars'"><i *ngFor="let s of stars(t.rating)" class="bi" [ngClass]="s ? 'bi-star-fill' : 'bi-star'"></i></div>
+        <blockquote class="mb-3">“{{ t.text }}”</blockquote>
+        <figcaption class="d-flex align-items-center gap-2">
+          <app-avatar [name]="t.name" [size]="36"></app-avatar>
+          <span><b class="d-block small">{{ t.name }}</b><small class="text-muted">{{ t.city }} · {{ t.department }}</small></span>
+        </figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ NEWS ═══ -->
+<section class="section">
+  <div class="container">
+    <app-section-header title="Health news & articles" subtitle="Advice from our doctors and hospital updates"></app-section-header>
+    <div class="h-scroll">
+      <article class="news mn-card card-lift" *ngFor="let n of news">
+        <div class="news-art"><span>{{ n.category }}</span><i class="bi" [ngClass]="newsIcon(n.image)"></i></div>
+        <div class="p-3">
+          <h3 class="h6">{{ n.title }}</h3>
+          <p class="small text-muted mb-2">{{ n.excerpt }}</p>
+          <small class="text-muted">{{ n.date | niceDate }} · {{ n.readMins }} min read</small>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ═══ BROWSE LINKS + CONTACT ═══ -->
+<section class="section bg-canvas pb-5">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <div class="mn-card p-4 h-100">
+          <div class="browse-tabs" role="tablist">
+            <button role="tab" [attr.aria-selected]="browseTab() === 'department'" [class.active]="browseTab() === 'department'" (click)="browseTab.set('department')">Browse by department</button>
+            <button role="tab" [attr.aria-selected]="browseTab() === 'specialist'" [class.active]="browseTab() === 'specialist'" (click)="browseTab.set('specialist')">Browse by specialist</button>
+          </div>
+          <div class="browse-links" *ngIf="browseTab() === 'department'">
+            <a *ngFor="let d of departments.active()" [routerLink]="['/departments', d.slug]">{{ d.name }} doctors in Noida</a>
+          </div>
+          <div class="browse-links" *ngIf="browseTab() === 'specialist'">
+            <a *ngFor="let d of doctors.activeDoctors()" [routerLink]="['/doctors', d.id]">{{ d.specialization }}</a>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="mn-card p-4 h-100 contact-card">
+          <h2 class="h5">Visit us</h2>
+          <p class="small text-muted"><i class="bi bi-geo-alt me-2"></i>{{ info.address }}</p>
+          <ul class="list-unstyled small mb-3">
+            <li class="mb-2"><i class="bi bi-telephone me-2 text-primary"></i>Front desk: <b>{{ info.phone }}</b></li>
+            <li class="mb-2"><i class="bi bi-truck-front me-2 text-danger"></i>Ambulance: <b>{{ info.ambulance }}</b></li>
+            <li><i class="bi bi-clock me-2 text-primary"></i>{{ info.hours }}</li>
+          </ul>
+          <div class="map-ph" role="img" aria-label="Map placeholder showing hospital location">
+            <i class="bi bi-geo-alt-fill"></i><span>{{ info.name }}, Sector 128</span>
+          </div>
+          <a routerLink="/contact" class="link-arrow small mt-3">Get directions & contact form <i class="bi bi-arrow-right"></i></a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

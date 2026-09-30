@@ -1,0 +1,18 @@
+<div class="printable">
+  <app-doc-letterhead docTitle="Prescription" [code]="rx.code"></app-doc-letterhead>
+  <div class="info-grid mb-3">
+    <div class="info-item"><div class="label">Patient</div><div class="value">{{ h.patientName(rx.patientId) }}</div></div>
+    <div class="info-item"><div class="label">Doctor</div><div class="value">{{ h.doctorName(rx.doctorId) }}</div></div>
+    <div class="info-item"><div class="label">Date</div><div class="value">{{ rx.date | niceDate }}</div></div>
+    <div class="info-item"><div class="label">Diagnosis</div><div class="value">{{ rx.diagnosis }}</div></div>
+  </div>
+  <div class="rx-sym">℞</div>
+  <div class="table-responsive">
+    <table class="table table-mn">
+      <thead><tr><th>#</th><th>Medicine</th><th>Dosage</th><th>Frequency</th><th>Duration</th><th>Instructions</th></tr></thead>
+      <tbody><tr *ngFor="let m of rx.medicines; let i = index"><td>{{ i + 1 }}</td><td class="fw-600">{{ m.medicine }}</td><td>{{ m.dosage }}</td><td>{{ m.frequency }}</td><td>{{ m.duration }}</td><td class="text-muted">{{ m.instructions || '—' }}</td></tr></tbody>
+    </table>
+  </div>
+  <p class="small mt-3 mb-0" *ngIf="rx.advice"><b>Advice:</b> {{ rx.advice }}</p>
+  <div class="sig"><span>{{ h.doctorName(rx.doctorId) }}</span><small>{{ h.doctor(rx.doctorId)?.qualification }}</small></div>
+</div>

@@ -1,0 +1,42 @@
+<app-page-header title="Payments" subtitle="Every receipt and refund recorded against invoices"></app-page-header>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3"><app-stat-card label="Received" [value]="(received() | inr)" icon="arrow-down-circle" tone="green"></app-stat-card></div>
+  <div class="col-6 col-xl-3"><app-stat-card label="Refunded" [value]="(refunded() | inr)" icon="arrow-up-circle" tone="red"></app-stat-card></div>
+  <div class="col-6 col-xl-3"><app-stat-card label="Net collections" [value]="(received() - refunded() | inr)" icon="wallet2" [accent]="true"></app-stat-card></div>
+  <div class="col-6 col-xl-3"><app-stat-card label="Transactions" [value]="svc.items().length" icon="receipt-cutoff" tone="indigo"></app-stat-card></div>
+</div>
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="mn-card">
+      <div class="mn-card-header"><div class="toolbar w-100">
+        <div class="search"><i class="bi bi-search"></i><label class="visually-hidden" for="pys">Search</label><input id="pys" class="form-control" placeholder="Receipt, invoice, patient, reference" [ngModel]="t.search()" (ngModelChange)="t.setSearch($event)" /></div>
+        <select class="form-select" aria-label="Method" [ngModel]="t.filter('method')" (ngModelChange)="t.setFilter('method', $event)"><option value="">All methods</option><option *ngFor="let m of methods">{{ m }}</option></select>
+        <select class="form-select" aria-label="Type" [ngModel]="t.filter('type')" (ngModelChange)="t.setFilter('type', $event)"><option value="">Payments & refunds</option><option>Payment</option><option>Refund</option></select>
+      </div></div>
+      <div class="table-responsive" *ngIf="t.total(); else empty">
+        <table class="table table-mn">
+          <thead><tr><th>Receipt</th><th class="sortable" (click)="t.sortBy('date')" [attr.aria-sort]="t.ariaSort('date')">Date <i class="bi" [class]="t.sortIcon('date')"></i></th><th>Patient</th><th>Invoice</th><th>Method</th><th>Reference</th><th class="text-end sortable" (click)="t.sortBy('amount')" [attr.aria-sort]="t.ariaSort('amount')">Amount <i class="bi" [class]="t.sortIcon('amount')"></i></th></tr></thead>
+          <tbody>
+            <tr *ngFor="let p of t.pageRows()">
+              <td class="small fw-600">{{ p.code }}</td>
+              <td class="small text-nowrap">{{ p.date | niceDate }}</td>
+              <td>{{ h.patientName(p.patientId) }}</td>
+              <td class="small">{{ h.invoices.byId(p.invoiceId)?.code }}</td>
+              <td class="small">{{ p.method }}</td>
+              <td class="small text-muted">{{ p.reference }}</td>
+              <td class="text-end fw-600" [class.text-danger]="p.type === 'Refund'">{{ p.type === 'Refund' ? '− ' : '' }}{{ p.amount | inr }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ng-template #empty><app-empty-state icon="credit-card" title="No payments found"></app-empty-state></ng-template>
+      <app-pagination [page]="t.page()" [pageSize]="t.pageSize()" [total]="t.total()" (pageChange)="t.page.set($event)"></app-pagination>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="mn-card">
+      <div class="mn-card-header"><h2>By payment method</h2></div>
+      <div class="mn-card-body"><app-donut-chart [segments]="byMethod()" centerLabel="Payments" ariaLabel="Payments by method"></app-donut-chart></div>
+    </div>
+  </div>
+</div>

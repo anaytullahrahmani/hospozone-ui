@@ -1,0 +1,26 @@
+.welcome {
+  background: var(--mn-gradient); color: #fff; border-radius: 18px; padding: 26px 28px; display: flex; flex-wrap: wrap;
+  justify-content: space-between; align-items: center; gap: 16px; position: relative; overflow: hidden;
+}
+.welcome::after { content: ''; position: absolute; width: 240px; height: 240px; right: -60px; top: -100px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); }
+.next { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+.date-box { width: 76px; text-align: center; background: var(--mn-primary-soft); color: var(--mn-primary); border-radius: 14px; padding: 8px 4px; line-height: 1.15; }
+.date-box b { display: block; font-size: 1.6rem; font-weight: 800; }
+.date-box small { font-size: 0.7rem; font-weight: 600; }
+.mini { list-style: none; padding: 6px 0; margin: 0; }
+.mini li { display: flex; gap: 12px; align-items: center; padding: 10px 20px; border-bottom: 1px solid var(--mn-line); font-size: 0.86rem; }
+.mini li:last-child { border-bottom: 0; }
+.mini li > i { width: 34px; height: 34px; border-radius: 10px; background: var(--mn-primary-soft); color: var(--mn-primary); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.mini li > span { flex: 1; min-width: 0; }
+.mini b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini small { color: var(--mn-muted); font-size: 0.76rem; }
+.tabs-pill { display: inline-flex; background: #fff; border: 1px solid var(--mn-line); border-radius: 12px; padding: 4px; gap: 2px; flex-wrap: wrap; }
+.tabs-pill button { border: 0; background: none; padding: 6px 14px; border-radius: 9px; font-weight: 600; font-size: 0.85rem; color: var(--mn-muted); }
+.tabs-pill button.on { background: var(--mn-primary); color: #fff; }
+.tabs-pill .cnt { font-size: 0.7rem; opacity: 0.8; margin-left: 4px; }
+.appt-card { display: flex; gap: 16px; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--mn-line); flex-wrap: wrap; }
+.appt-card:last-child { border-bottom: 0; }
+.rx-card { border-left: 4px solid var(--mn-primary); }
+.med { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px dashed var(--mn-line); font-size: 0.86rem; }
+.med:last-child { border-bottom: 0; }
+.med i { color: var(--mn-primary); }

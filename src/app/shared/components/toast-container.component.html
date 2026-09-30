@@ -1,0 +1,10 @@
+<div class="toast-stack" aria-live="polite" aria-atomic="false">
+  <div *ngFor="let t of toast.toasts()" class="mn-toast fade-in" [ngClass]="'k-' + t.kind" role="status">
+    <i class="bi" [ngClass]="icon(t.kind)" aria-hidden="true"></i>
+    <div class="flex-grow-1">
+      <div class="fw-semibold">{{ t.title }}</div>
+      <div class="small text-muted" *ngIf="t.message">{{ t.message }}</div>
+    </div>
+    <button class="btn-close btn-sm" (click)="toast.dismiss(t.id)" aria-label="Dismiss notification"></button>
+  </div>
+</div>

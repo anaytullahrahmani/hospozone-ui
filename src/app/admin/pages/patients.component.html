@@ -1,0 +1,53 @@
+<app-page-header title="Patients" [subtitle]="isDoctor() ? 'Patients assigned to you through appointments' : t.total() + ' patients'">
+  <button *ngIf="canEdit()" class="btn btn-primary btn-sm" (click)="openForm(null)"><i class="bi bi-person-plus me-1"></i>Add patient</button>
+</app-page-header>
+
+<div class="mn-card">
+  <div class="mn-card-header">
+    <div class="toolbar w-100">
+      <div class="search"><i class="bi bi-search"></i><label class="visually-hidden" for="ps">Search patients</label><input id="ps" class="form-control" placeholder="Name, ID, phone, email" [ngModel]="t.search()" (ngModelChange)="t.setSearch($event)" /></div>
+      <select class="form-select" aria-label="Gender" [ngModel]="t.filter('gender')" (ngModelChange)="t.setFilter('gender', $event)"><option value="">All genders</option><option>Male</option><option>Female</option><option>Other</option></select>
+      <select class="form-select" aria-label="Blood group" [ngModel]="t.filter('blood')" (ngModelChange)="t.setFilter('blood', $event)"><option value="">All blood groups</option><option *ngFor="let b of bloods">{{ b }}</option></select>
+      <select class="form-select" aria-label="Status" [ngModel]="t.filter('status')" (ngModelChange)="t.setFilter('status', $event)"><option value="">All statuses</option><option>Active</option><option>Inactive</option></select>
+      <button class="btn btn-link btn-sm" *ngIf="t.hasActiveFilters()" (click)="t.clear()">Clear</button>
+    </div>
+  </div>
+  <app-skeleton *ngIf="h.patients.loading()"></app-skeleton>
+  <ng-container *ngIf="!h.patients.loading()">
+    <div class="table-responsive" *ngIf="t.total(); else empty">
+      <table class="table table-mn">
+        <thead><tr>
+          <th class="sortable" (click)="t.sortBy('id')" [attr.aria-sort]="t.ariaSort('id')">ID <i class="bi" [class]="t.sortIcon('id')"></i></th>
+          <th class="sortable" (click)="t.sortBy('name')" [attr.aria-sort]="t.ariaSort('name')">Patient <i class="bi" [class]="t.sortIcon('name')"></i></th>
+          <th>Gender</th>
+          <th class="sortable" (click)="t.sortBy('age')" [attr.aria-sort]="t.ariaSort('age')">Age <i class="bi" [class]="t.sortIcon('age')"></i></th>
+          <th>Phone</th><th>Email</th><th>Blood</th>
+          <th class="sortable" (click)="t.sortBy('createdAt')" [attr.aria-sort]="t.ariaSort('createdAt')">Registered <i class="bi" [class]="t.sortIcon('createdAt')"></i></th>
+          <th>Status</th><th class="text-end">Actions</th>
+        </tr></thead>
+        <tbody>
+          <tr *ngFor="let p of t.pageRows()" [class.row-inactive]="p.status === 'Inactive'">
+            <td class="text-muted small">{{ p.id }}</td>
+            <td><a class="cell-user" [routerLink]="['/admin/patients', p.id]"><app-avatar [name]="p.name" [size]="34"></app-avatar><span><b>{{ p.name }}</b><small>{{ p.city }}</small></span></a></td>
+            <td>{{ p.gender }}</td>
+            <td>{{ age(p) }}</td>
+            <td class="text-nowrap">{{ p.phone }}</td>
+            <td class="small">{{ p.email }}</td>
+            <td><span class="badge text-bg-light">{{ p.bloodGroup }}</span></td>
+            <td class="text-nowrap small">{{ p.createdAt | niceDate }}</td>
+            <td><app-status-badge [status]="p.status"></app-status-badge></td>
+            <td class="actions">
+              <a class="btn btn-icon btn-light" [routerLink]="['/admin/patients', p.id]" title="View" aria-label="View patient"><i class="bi bi-eye"></i></a>
+              <button *ngIf="canEdit()" class="btn btn-icon btn-light" (click)="openForm(p)" title="Edit" aria-label="Edit patient"><i class="bi bi-pencil"></i></button>
+              <button *ngIf="canEdit()" class="btn btn-icon btn-light" (click)="toggle(p)" [title]="p.status === 'Active' ? 'Deactivate' : 'Activate'" [attr.aria-label]="p.status === 'Active' ? 'Deactivate' : 'Activate'"><i class="bi" [class]="p.status === 'Active' ? 'bi bi-person-slash' : 'bi bi-person-check'"></i></button>
+              <button *ngIf="isAdmin()" class="btn btn-icon btn-light text-danger" (click)="remove(p)" title="Delete" aria-label="Delete patient"><i class="bi bi-trash"></i></button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ng-template #empty><app-empty-state icon="people" title="No patients found" message="Adjust search or filters."></app-empty-state></ng-template>
+    <app-pagination [page]="t.page()" [pageSize]="t.pageSize()" [total]="t.total()" (pageChange)="t.page.set($event)"></app-pagination>
+  </ng-container>
+</div>
+<app-patient-form [open]="formOpen()" [patient]="editing()" (closed)="formOpen.set(false)"></app-patient-form>

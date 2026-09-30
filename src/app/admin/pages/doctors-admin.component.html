@@ -1,0 +1,101 @@
+<app-page-header title="Doctors" [subtitle]="h.doctors.items().length + ' doctors · ' + h.doctors.bookable().length + ' bookable online'">
+  <button *ngIf="isAdmin()" class="btn btn-primary btn-sm" (click)="openForm(null)"><i class="bi bi-plus-lg me-1"></i>Add doctor</button>
+</app-page-header>
+
+<div class="mn-card">
+  <div class="mn-card-header">
+    <div class="toolbar w-100">
+      <div class="search"><i class="bi bi-search"></i><label class="visually-hidden" for="ds">Search</label><input id="ds" class="form-control" placeholder="Name, specialization" [ngModel]="t.search()" (ngModelChange)="t.setSearch($event)" /></div>
+      <select class="form-select" aria-label="Department" [ngModel]="t.filter('dep')" (ngModelChange)="t.setFilter('dep', $event)"><option value="">All departments</option><option *ngFor="let d of h.departments.items()" [value]="d.id">{{ d.name }}</option></select>
+      <select class="form-select" aria-label="Status" [ngModel]="t.filter('status')" (ngModelChange)="t.setFilter('status', $event)"><option value="">All statuses</option><option>Active</option><option>Inactive</option></select>
+      <select class="form-select" aria-label="Available on" [ngModel]="t.filter('day')" (ngModelChange)="t.setFilter('day', $event)"><option value="">Any day</option><option *ngFor="let d of days">{{ d }}</option></select>
+    </div>
+  </div>
+  <app-skeleton *ngIf="h.doctors.loading()"></app-skeleton>
+  <ng-container *ngIf="!h.doctors.loading()">
+    <div class="table-responsive" *ngIf="t.total(); else empty">
+      <table class="table table-mn">
+        <thead><tr>
+          <th class="sortable" (click)="t.sortBy('name')" [attr.aria-sort]="t.ariaSort('name')">Doctor <i class="bi" [class]="t.sortIcon('name')"></i></th>
+          <th>Specialization</th><th>Department</th>
+          <th class="sortable" (click)="t.sortBy('experienceYears')" [attr.aria-sort]="t.ariaSort('experienceYears')">Experience <i class="bi" [class]="t.sortIcon('experienceYears')"></i></th>
+          <th class="sortable" (click)="t.sortBy('consultationFee')" [attr.aria-sort]="t.ariaSort('consultationFee')">Fee <i class="bi" [class]="t.sortIcon('consultationFee')"></i></th>
+          <th>Availability</th><th>Status</th><th class="text-end">Actions</th>
+        </tr></thead>
+        <tbody>
+          <tr *ngFor="let d of t.pageRows()" [class.row-inactive]="d.status === 'Inactive'">
+            <td><div class="cell-user"><app-avatar [src]="d.photo" [name]="d.name" [size]="36"></app-avatar><span><b>{{ d.name }}</b><small>{{ d.id }} · {{ d.qualification }}</small></span></div></td>
+            <td class="small">{{ d.specialization }}</td>
+            <td>{{ h.departmentName(d.departmentId) }}</td>
+            <td>{{ d.experienceYears }} yrs</td>
+            <td>{{ d.consultationFee | inr }}</td>
+            <td class="small text-nowrap">{{ d.availableDays.join(' ') }}<small class="d-block text-muted">{{ d.startTime }}–{{ d.endTime }} · {{ d.room }}</small>
+              <span *ngIf="!d.acceptingAppointments" class="badge text-bg-light">Not accepting</span></td>
+            <td><app-status-badge [status]="d.status"></app-status-badge></td>
+            <td class="actions">
+              <button class="btn btn-icon btn-light" (click)="viewAppts.set(d)" title="Appointments" aria-label="View appointments"><i class="bi bi-calendar2-week"></i></button>
+              <a class="btn btn-icon btn-light" [routerLink]="['/doctors', d.id]" target="_blank" title="Public profile" aria-label="Public profile"><i class="bi bi-box-arrow-up-right"></i></a>
+              <ng-container *ngIf="isAdmin()">
+                <button class="btn btn-icon btn-light" (click)="openForm(d)" title="Edit" aria-label="Edit doctor"><i class="bi bi-pencil"></i></button>
+                <button class="btn btn-icon btn-light" (click)="toggle(d)" [title]="d.status === 'Active' ? 'Deactivate' : 'Activate'" [attr.aria-label]="d.status === 'Active' ? 'Deactivate' : 'Activate'"><i class="bi" [class]="d.status === 'Active' ? 'bi bi-toggle-on text-success' : 'bi bi-toggle-off'"></i></button>
+              </ng-container>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ng-template #empty><app-empty-state icon="person-badge" title="No doctors found"></app-empty-state></ng-template>
+    <app-pagination [page]="t.page()" [pageSize]="t.pageSize()" [total]="t.total()" (pageChange)="t.page.set($event)"></app-pagination>
+  </ng-container>
+</div>
+
+<!-- Add / edit -->
+<app-modal [open]="formOpen()" [title]="editing() ? 'Edit doctor' : 'Add doctor'" [subtitle]="editing()?.id ?? ''" size="lg" (close)="formOpen.set(false)">
+  <form [formGroup]="form" id="docForm" (ngSubmit)="save()" novalidate>
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label required" for="d-n">Full name</label><input id="d-n" class="form-control" formControlName="name" placeholder="Dr. …" [class.is-invalid]="bad('name')" /><div class="invalid-msg" *ngIf="bad('name')">Name must start with "Dr." and be at least 6 characters.</div></div>
+      <div class="col-md-3"><label class="form-label" for="d-g">Gender</label><select id="d-g" class="form-select" formControlName="gender"><option>Male</option><option>Female</option><option>Other</option></select></div>
+      <div class="col-md-3"><label class="form-label required" for="d-dep">Department</label><select id="d-dep" class="form-select" formControlName="departmentId" [class.is-invalid]="bad('departmentId')"><option value="" disabled>Select</option><option *ngFor="let d of h.departments.items()" [value]="d.id">{{ d.name }}{{ d.status === 'Inactive' ? ' (inactive)' : '' }}</option></select></div>
+      <div class="col-md-6"><label class="form-label required" for="d-q">Qualification</label><input id="d-q" class="form-control" formControlName="qualification" [class.is-invalid]="bad('qualification')" /></div>
+      <div class="col-md-6"><label class="form-label required" for="d-s">Specialization</label><input id="d-s" class="form-control" formControlName="specialization" [class.is-invalid]="bad('specialization')" /></div>
+      <div class="col-6 col-md-3"><label class="form-label required" for="d-x">Experience (yrs)</label><input id="d-x" type="number" class="form-control" formControlName="experienceYears" [class.is-invalid]="bad('experienceYears')" /></div>
+      <div class="col-6 col-md-3"><label class="form-label required" for="d-f">Consultation fee (₹)</label><input id="d-f" type="number" class="form-control" formControlName="consultationFee" [class.is-invalid]="bad('consultationFee')" /><div class="invalid-msg" *ngIf="bad('consultationFee')">₹100–₹10,000</div></div>
+      <div class="col-6 col-md-3"><label class="form-label required" for="d-r">Room</label><input id="d-r" class="form-control" formControlName="room" [class.is-invalid]="bad('room')" /></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="d-sl">Slot length</label><select id="d-sl" class="form-select" formControlName="slotMinutes"><option [ngValue]="15">15 min</option><option [ngValue]="20">20 min</option><option [ngValue]="30">30 min</option></select></div>
+      <div class="col-md-6"><label class="form-label required" for="d-e">Email (login)</label><input id="d-e" type="email" class="form-control" formControlName="email" [class.is-invalid]="bad('email')" /></div>
+      <div class="col-md-6"><label class="form-label" for="d-p">Phone</label><input id="d-p" class="form-control" formControlName="phone" /></div>
+
+      <div class="col-12">
+        <span class="form-label d-block required">Available days</span>
+        <div class="day-toggle" role="group" aria-label="Available days">
+          <label *ngFor="let d of days" [class.on]="selDays().includes(d)"><input type="checkbox" [checked]="selDays().includes(d)" (change)="toggleDay(d)" />{{ d }}</label>
+        </div>
+        <div class="invalid-msg" *ngIf="triedSave() && !selDays().length">Select at least one day.</div>
+      </div>
+      <div class="col-6 col-md-3"><label class="form-label required" for="d-st">Start time</label><input id="d-st" type="time" class="form-control" formControlName="startTime" /></div>
+      <div class="col-6 col-md-3"><label class="form-label required" for="d-et">End time</label><input id="d-et" type="time" class="form-control" formControlName="endTime" [class.is-invalid]="form.hasError('timeOrder')" /><div class="invalid-msg" *ngIf="form.hasError('timeOrder')">Must be after start.</div></div>
+      <div class="col-md-6 d-flex align-items-end gap-4">
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="d-acc" formControlName="acceptingAppointments" /><label class="form-check-label" for="d-acc">Accepting appointments</label></div>
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="d-act" formControlName="active" /><label class="form-check-label" for="d-act">Active</label></div>
+      </div>
+      <div class="col-12"><label class="form-label" for="d-a">About</label><textarea id="d-a" rows="3" class="form-control" formControlName="about"></textarea></div>
+      <div class="col-md-6"><label class="form-label" for="d-l">Languages (comma separated)</label><input id="d-l" class="form-control" formControlName="languages" /></div>
+      <div class="col-md-6"><label class="form-label" for="d-ph">Photo URL <small class="text-muted">(optional)</small></label><input id="d-ph" class="form-control" formControlName="photo" /></div>
+    </div>
+  </form>
+  <ng-container modal-footer>
+    <button class="btn btn-light" type="button" (click)="formOpen.set(false)">Cancel</button>
+    <button class="btn btn-primary" type="submit" form="docForm" [disabled]="saving()"><span *ngIf="saving()" class="spinner-border spinner-border-sm me-2"></span>{{ editing() ? 'Save changes' : 'Add doctor' }}</button>
+  </ng-container>
+</app-modal>
+
+<!-- Doctor's appointments -->
+<app-modal [open]="!!viewAppts()" [title]="(viewAppts()?.name ?? '') + ' — appointments'" size="lg" (close)="viewAppts.set(null)">
+  <div class="table-responsive" *ngIf="docAppts().length; else noA">
+    <table class="table table-mn">
+      <thead><tr><th>ID</th><th>Date</th><th>Patient</th><th>Status</th></tr></thead>
+      <tbody><tr *ngFor="let a of docAppts()"><td class="small text-muted">{{ a.code }}</td><td class="text-nowrap">{{ a.date | niceDate }} · {{ a.time | time12 }}</td><td>{{ h.patientName(a.patientId) }}</td><td><app-status-badge [status]="a.status"></app-status-badge></td></tr></tbody>
+    </table>
+  </div>
+  <ng-template #noA><app-empty-state icon="calendar" title="No appointments"></app-empty-state></ng-template>
+</app-modal>

@@ -1,0 +1,110 @@
+<app-page-header title="Billing" subtitle="Invoices are auto-generated when a visit is completed; lab and pharmacy charges are added as they're ordered">
+  <button class="btn btn-primary btn-sm" (click)="openForm(null)"><i class="bi bi-plus-lg me-1"></i>New invoice</button>
+</app-page-header>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3"><app-stat-card label="Billed" [value]="(billed() | inr)" icon="receipt" tone="indigo"></app-stat-card></div>
+  <div class="col-6 col-xl-3"><app-stat-card label="Collected" [value]="(h.invoices.totalRevenue() | inr)" icon="cash-stack" tone="green"></app-stat-card></div>
+  <div class="col-6 col-xl-3"><app-stat-card label="Outstanding" [value]="(outstanding() | inr)" icon="hourglass-split" tone="amber"></app-stat-card></div>
+  <div class="col-6 col-xl-3"><app-stat-card label="Overdue invoices" [value]="overdue()" icon="exclamation-triangle" tone="red"></app-stat-card></div>
+</div>
+
+<div class="tabs-line" role="tablist">
+  <button role="tab" [class.on]="!t.filter('status')" (click)="t.setFilter('status', '')">All<span class="cnt">{{ cnt('') }}</span></button>
+  <button *ngFor="let s of statuses" role="tab" [class.on]="t.filter('status') === s" (click)="t.setFilter('status', s)">{{ s }}<span class="cnt">{{ cnt(s) }}</span></button>
+</div>
+
+<div class="mn-card">
+  <div class="mn-card-header"><div class="toolbar w-100">
+    <div class="search"><i class="bi bi-search"></i><label class="visually-hidden" for="bs">Search</label><input id="bs" class="form-control" placeholder="Invoice, patient, appointment" [ngModel]="t.search()" (ngModelChange)="t.setSearch($event)" /></div>
+    <input type="date" class="form-control" style="max-width: 160px" aria-label="From" [ngModel]="t.filter('from')" (ngModelChange)="t.setFilter('from', $event)" />
+    <input type="date" class="form-control" style="max-width: 160px" aria-label="To" [ngModel]="t.filter('to')" (ngModelChange)="t.setFilter('to', $event)" />
+  </div></div>
+  <div class="table-responsive" *ngIf="t.total(); else empty">
+    <table class="table table-mn">
+      <thead><tr>
+        <th class="sortable" (click)="t.sortBy('code')" [attr.aria-sort]="t.ariaSort('code')">Invoice <i class="bi" [class]="t.sortIcon('code')"></i></th>
+        <th>Patient</th><th>Appointment</th><th>Doctor</th>
+        <th class="sortable" (click)="t.sortBy('date')" [attr.aria-sort]="t.ariaSort('date')">Date <i class="bi" [class]="t.sortIcon('date')"></i></th>
+        <th class="text-end sortable" (click)="t.sortBy('total')" [attr.aria-sort]="t.ariaSort('total')">Total <i class="bi" [class]="t.sortIcon('total')"></i></th>
+        <th class="text-end">Paid</th><th>Status</th><th class="text-end">Actions</th>
+      </tr></thead>
+      <tbody>
+        <tr *ngFor="let i of t.pageRows()">
+          <td class="fw-600 small">{{ i.code }}</td>
+          <td class="fw-600">{{ h.patientName(i.patientId) }}</td>
+          <td class="small text-muted">{{ i.appointmentId || '—' }}</td>
+          <td class="small">{{ h.doctorName(i.doctorId) }}</td>
+          <td class="small text-nowrap">{{ i.date | niceDate }}<small class="d-block" [class.text-danger]="isOverdue(i)" [class.text-muted]="!isOverdue(i)">Due {{ i.dueDate | niceDate }}</small></td>
+          <td class="text-end fw-600">{{ total(i) | inr }}</td>
+          <td class="text-end">{{ i.amountPaid | inr }}</td>
+          <td><app-status-badge [status]="i.status"></app-status-badge></td>
+          <td class="actions">
+            <button *ngIf="i.status === 'Pending' || i.status === 'Partially Paid'" class="btn btn-icon btn-light text-success" (click)="openPay(i)" title="Record payment" aria-label="Record payment"><i class="bi bi-cash-coin"></i></button>
+            <button class="btn btn-icon btn-light" (click)="view.set(i)" aria-label="View invoice"><i class="bi bi-eye"></i></button>
+            <button *ngIf="i.status !== 'Refunded' && i.status !== 'Paid'" class="btn btn-icon btn-light" (click)="openForm(i)" aria-label="Edit invoice"><i class="bi bi-pencil"></i></button>
+            <button *ngIf="i.status === 'Paid' || i.status === 'Partially Paid'" class="btn btn-icon btn-light text-danger" (click)="refund(i)" title="Refund" aria-label="Refund"><i class="bi bi-arrow-counterclockwise"></i></button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <ng-template #empty><app-empty-state icon="receipt" title="No invoices found"></app-empty-state></ng-template>
+  <app-pagination [page]="t.page()" [pageSize]="t.pageSize()" [total]="t.total()" (pageChange)="t.page.set($event)"></app-pagination>
+</div>
+
+<app-modal [open]="!!view()" title="Invoice" size="lg" (close)="view.set(null)">
+  <app-invoice-view *ngIf="view() as i" [inv]="i"></app-invoice-view>
+  <ng-container modal-footer><button class="btn btn-light" (click)="print()"><i class="bi bi-printer me-1"></i>Print</button><button class="btn btn-primary" (click)="view.set(null)">Close</button></ng-container>
+</app-modal>
+
+<!-- Payment -->
+<app-modal [open]="!!pay()" title="Record payment" [subtitle]="pay()?.code ?? ''" size="sm" (close)="pay.set(null)">
+  <ng-container *ngIf="pay() as i">
+    <div class="d-flex justify-content-between mb-3"><span class="text-muted">Balance</span><b>{{ h.invoices.balance(i) | inr }}</b></div>
+    <label class="form-label required" for="pa">Amount (₹)</label>
+    <input id="pa" type="number" class="form-control mb-1" [(ngModel)]="payAmount" [max]="h.invoices.balance(i)" min="1" />
+    <div class="invalid-msg mb-2" *ngIf="payAmount <= 0 || payAmount > h.invoices.balance(i)">Enter between ₹1 and the balance.</div>
+    <label class="form-label mt-2" for="pmth">Method</label>
+    <select id="pmth" class="form-select mb-3" [(ngModel)]="payMethod"><option *ngFor="let m of methods">{{ m }}</option></select>
+    <label class="form-label" for="pref">Reference / transaction ID</label>
+    <input id="pref" class="form-control" [(ngModel)]="payRef" placeholder="Optional" />
+  </ng-container>
+  <ng-container modal-footer>
+    <button class="btn btn-light" (click)="pay.set(null)">Cancel</button>
+    <button class="btn btn-success" [disabled]="paying() || !pay() || payAmount <= 0 || payAmount > h.invoices.balance(pay()!)" (click)="confirmPay()"><span *ngIf="paying()" class="spinner-border spinner-border-sm me-2"></span>Record payment</button>
+  </ng-container>
+</app-modal>
+
+<!-- Create / edit -->
+<app-modal [open]="formOpen()" [title]="editing() ? 'Edit invoice ' + editing()!.code : 'New invoice'" size="lg" (close)="formOpen.set(false)">
+  <form [formGroup]="form" id="invForm" (ngSubmit)="save()" novalidate>
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label required" for="iv-p">Patient</label><select id="iv-p" class="form-select" formControlName="patientId" [class.is-invalid]="bad('patientId')"><option value="" disabled>Select</option><option *ngFor="let p of h.patients.items()" [value]="p.id">{{ p.name }} · {{ p.id }}</option></select></div>
+      <div class="col-md-6"><label class="form-label" for="iv-a">Appointment</label><select id="iv-a" class="form-select" formControlName="appointmentId" (change)="pickAppt()"><option value="">None</option><option *ngFor="let a of patientAppts()" [value]="a.id">{{ a.code }} · {{ a.date }} · {{ h.doctorName(a.doctorId) }}</option></select></div>
+      <div class="col-md-6"><label class="form-label required" for="iv-d">Doctor</label><select id="iv-d" class="form-select" formControlName="doctorId" [class.is-invalid]="bad('doctorId')"><option value="" disabled>Select</option><option *ngFor="let d of h.doctors.items()" [value]="d.id">{{ d.name }}</option></select></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="iv-dt">Date</label><input id="iv-dt" type="date" class="form-control" formControlName="date" /></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="iv-due">Due date</label><input id="iv-due" type="date" class="form-control" formControlName="dueDate" /></div>
+      <div class="col-4"><label class="form-label" for="iv-c">Consultation (₹)</label><input id="iv-c" type="number" class="form-control" formControlName="consultationCharge" /></div>
+      <div class="col-4"><label class="form-label" for="iv-l">Lab (₹)</label><input id="iv-l" type="number" class="form-control" formControlName="labCharges" /></div>
+      <div class="col-4"><label class="form-label" for="iv-m">Medicines (₹)</label><input id="iv-m" type="number" class="form-control" formControlName="medicineCharges" /></div>
+      <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-2"><span class="form-label mb-0">Other services</span><button type="button" class="btn btn-soft btn-sm" (click)="addLine()"><i class="bi bi-plus-lg"></i> Add line</button></div>
+        <div formArrayName="otherServices">
+          <div class="row g-2 mb-2" *ngFor="let l of lines.controls; let i = index" [formGroupName]="i">
+            <div class="col-7"><input class="form-control form-control-sm" formControlName="description" placeholder="Description" [attr.aria-label]="'Service ' + (i + 1)" /></div>
+            <div class="col-4"><input type="number" class="form-control form-control-sm" formControlName="amount" placeholder="Amount" [attr.aria-label]="'Amount ' + (i + 1)" /></div>
+            <div class="col-1"><button type="button" class="btn btn-icon btn-light text-danger" (click)="lines.removeAt(i)" aria-label="Remove line"><i class="bi bi-x"></i></button></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-4"><label class="form-label" for="iv-ds">Discount (₹)</label><input id="iv-ds" type="number" class="form-control" formControlName="discount" /></div>
+      <div class="col-4"><label class="form-label" for="iv-tx">GST (%)</label><input id="iv-tx" type="number" class="form-control" formControlName="taxPercent" /></div>
+      <div class="col-4 d-flex align-items-end"><div class="w-100 bg-canvas rounded p-2 text-end"><small class="text-muted d-block">Total</small><b class="fs-5">{{ preview() | inr }}</b></div></div>
+    </div>
+  </form>
+  <ng-container modal-footer>
+    <button class="btn btn-light" type="button" (click)="formOpen.set(false)">Cancel</button>
+    <button class="btn btn-primary" type="submit" form="invForm" [disabled]="saving()"><span *ngIf="saving()" class="spinner-border spinner-border-sm me-2"></span>Save invoice</button>
+  </ng-container>
+</app-modal>

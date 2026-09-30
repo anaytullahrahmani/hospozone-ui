@@ -1,0 +1,30 @@
+<section class="page-banner">
+  <div class="container position-relative">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb small mb-2"><li class="breadcrumb-item"><a routerLink="/">Home</a></li><li class="breadcrumb-item active">Services</li></ol></nav>
+    <h1>Medical services</h1>
+    <p>{{ total() }} services across {{ departments.active().length }} departments.</p>
+  </div>
+</section>
+<section class="section pt-4">
+  <div class="container">
+    <div class="toolbar mb-4">
+      <div class="search"><i class="bi bi-search"></i><label for="sq" class="visually-hidden">Search services</label><input id="sq" class="form-control" placeholder="Search e.g. MRI, vaccination" [ngModel]="q()" (ngModelChange)="q.set($event)" /></div>
+    </div>
+    <div class="row g-4" *ngIf="groups().length; else none">
+      <div class="col-md-6 col-xl-4" *ngFor="let g of groups()">
+        <div class="mn-card h-100">
+          <div class="d-flex align-items-center gap-3 p-3 border-bottom">
+            <span class="ico" [style.background]="tone(g.dep.slug)[0]" [style.color]="tone(g.dep.slug)[1]"><i class="bi" [class]="'bi bi-' + g.dep.icon"></i></span>
+            <h2 class="h6 mb-0 flex-grow-1">{{ g.dep.name }}</h2>
+            <a [routerLink]="['/departments', g.dep.slug]" class="small link-arrow">Details</a>
+          </div>
+          <ul class="svc-list">
+            <li *ngFor="let s of g.services"><span>{{ s }}</span>
+              <a routerLink="/book-appointment" [queryParams]="{ department: g.dep.id }" class="small" [attr.aria-label]="'Book for ' + s">Book</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <ng-template #none><div class="mn-card"><app-empty-state icon="search" title="No services match" message="Try a broader term."></app-empty-state></div></ng-template>
+  </div>
+</section>

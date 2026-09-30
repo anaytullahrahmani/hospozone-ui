@@ -1,0 +1,20 @@
+<div class="chart" (mouseleave)="hover = null">
+  <div class="legend" *ngIf="series.length > 1">
+    <span *ngFor="let s of series"><i [style.background]="s.color"></i>{{ s.name }}</span>
+  </div>
+  <svg [attr.viewBox]="'0 0 ' + W + ' ' + height" role="img" [attr.aria-label]="ariaLabel" [style.height.px]="height">
+    <g *ngFor="let t of ticks">
+      <line [attr.x1]="PAD_L" [attr.x2]="W - 12" [attr.y1]="t.y" [attr.y2]="t.y" class="grid" />
+      <text [attr.x]="PAD_L - 8" [attr.y]="t.y + 4" text-anchor="end" class="axis">{{ t.label }}</text>
+    </g>
+    <g *ngFor="let l of labels; let i = index">
+      <rect [attr.x]="PAD_L + band * i" [attr.y]="PAD_T" [attr.width]="band" [attr.height]="plotH" class="hit" [class.on]="hover === i" (mouseenter)="hover = i" />
+      <path *ngFor="let s of series; let si = index" [attr.d]="bar(i, si, s.values[i])" [attr.fill]="s.color" class="bar" pointer-events="none" />
+      <text [attr.x]="PAD_L + band * (i + 0.5)" [attr.y]="height - 8" text-anchor="middle" class="axis">{{ l }}</text>
+    </g>
+  </svg>
+  <div class="tip" *ngIf="hover !== null" [style.left.%]="tipLeft(hover)">
+    <div class="fw-semibold mb-1">{{ labels[hover] }}</div>
+    <div *ngFor="let s of series" class="d-flex align-items-center gap-2"><i [style.background]="s.color"></i>{{ s.name }}<b class="ms-auto ps-3">{{ fmt(s.values[hover]) }}</b></div>
+  </div>
+</div>

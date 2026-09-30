@@ -1,0 +1,16 @@
+<ng-container *ngIf="open">
+  <div class="mn-backdrop" (click)="close.emit()"></div>
+  <div class="mn-modal-wrap" role="presentation" (click)="onWrapClick($event)">
+    <div #dialog class="mn-modal fade-in" [ngClass]="'size-' + size" role="dialog" aria-modal="true" [attr.aria-label]="title" tabindex="-1">
+      <div class="mn-modal-head">
+        <div>
+          <h2 class="h5 mb-0">{{ title }}</h2>
+          <small class="text-muted" *ngIf="subtitle">{{ subtitle }}</small>
+        </div>
+        <button type="button" class="btn-close" (click)="close.emit()" aria-label="Close dialog"></button>
+      </div>
+      <div class="mn-modal-body"><ng-content></ng-content></div>
+      <div class="mn-modal-foot"><ng-content select="[modal-footer]"></ng-content></div>
+    </div>
+  </div>
+</ng-container>

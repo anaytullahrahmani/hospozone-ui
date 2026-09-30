@@ -1,0 +1,102 @@
+<ng-container *ngIf="h.currentPatient() as p">
+  <div class="welcome mb-4">
+    <div>
+      <small class="opacity-75">Patient ID · {{ p.id }}</small>
+      <h1 class="h3 text-white mb-1 mt-1">Good {{ greeting }}, {{ p.name.split(' ')[0] }} 👋</h1>
+      <p class="mb-0 opacity-75">Here's a summary of your health activity at {{ app.name }}.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <a routerLink="/book-appointment" class="btn btn-light btn-pill"><i class="bi bi-calendar-plus me-1"></i>Book appointment</a>
+      <a routerLink="/patient/profile" class="btn btn-outline-light btn-pill">My profile</a>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><app-stat-card label="Upcoming visits" [value]="upcoming().length" icon="calendar-check" tone="teal"></app-stat-card></div>
+    <div class="col-6 col-xl-3"><app-stat-card label="Prescriptions" [value]="h.myPrescriptions().length" icon="capsule" tone="indigo"></app-stat-card></div>
+    <div class="col-6 col-xl-3"><app-stat-card label="Lab reports ready" [value]="readyLabs()" [hint]="pendingLabs() + ' in progress'" icon="clipboard2-data" tone="green"></app-stat-card></div>
+    <div class="col-6 col-xl-3"><app-stat-card label="Outstanding bills" [value]="(outstanding() | inr)" [hint]="dueInvoices().length + ' invoice(s)'" icon="receipt" tone="amber"></app-stat-card></div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-xl-8">
+      <!-- Next appointment -->
+      <div class="mn-card mb-4">
+        <div class="mn-card-header"><h2>Upcoming appointment</h2><a routerLink="/patient/appointments" class="small link-arrow">All appointments <i class="bi bi-arrow-right"></i></a></div>
+        <div class="mn-card-body" *ngIf="upcoming()[0] as a; else noUp">
+          <div class="next">
+            <div class="date-box"><small>{{ month(a.date) }}</small><b>{{ day(a.date) }}</b><small>{{ a.time | time12 }}</small></div>
+            <div class="d-flex gap-3 align-items-center flex-grow-1">
+              <app-avatar [src]="h.doctor(a.doctorId)?.photo" [name]="h.doctorName(a.doctorId)" [size]="52"></app-avatar>
+              <div>
+                <b class="d-block">{{ h.doctorName(a.doctorId) }}</b>
+                <small class="text-muted d-block">{{ h.departmentName(a.departmentId) }} · Room {{ h.doctor(a.doctorId)?.room }}</small>
+                <small class="text-muted">{{ a.code }} · {{ a.type }}</small>
+              </div>
+            </div>
+            <app-status-badge [status]="a.status"></app-status-badge>
+          </div>
+          <p class="small text-muted mt-3 mb-0"><i class="bi bi-chat-left-text me-1"></i>{{ a.reason }}</p>
+        </div>
+        <ng-template #noUp><app-empty-state icon="calendar-x" title="No upcoming appointments" message="Book a visit with any of our specialists."><a routerLink="/book-appointment" class="btn btn-primary btn-sm">Book now</a></app-empty-state></ng-template>
+      </div>
+
+      <!-- Previous -->
+      <div class="mn-card mb-4">
+        <div class="mn-card-header"><h2>Previous appointments</h2></div>
+        <div class="table-responsive" *ngIf="past().length; else noPast">
+          <table class="table table-mn">
+            <thead><tr><th>Date</th><th>Doctor</th><th>Department</th><th>Status</th></tr></thead>
+            <tbody><tr *ngFor="let a of past().slice(0, 5)"><td class="text-nowrap">{{ a.date | niceDate }}</td><td>{{ h.doctorName(a.doctorId) }}</td><td>{{ h.departmentName(a.departmentId) }}</td><td><app-status-badge [status]="a.status"></app-status-badge></td></tr></tbody>
+          </table>
+        </div>
+        <ng-template #noPast><app-empty-state icon="clock-history" title="No past visits yet"></app-empty-state></ng-template>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-md-6">
+          <div class="mn-card h-100">
+            <div class="mn-card-header"><h2>Recent medical records</h2><a routerLink="/patient/records" class="small">View</a></div>
+            <ul class="mini" *ngIf="records().length; else noRec">
+              <li *ngFor="let r of records()"><i class="bi bi-journal-medical"></i><span><b>{{ r.diagnosis }}</b><small>{{ r.visitDate | niceDate }} · {{ h.doctorName(r.doctorId) }}</small></span></li>
+            </ul>
+            <ng-template #noRec><app-empty-state icon="journal" title="No records yet"></app-empty-state></ng-template>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="mn-card h-100">
+            <div class="mn-card-header"><h2>Recent prescriptions</h2><a routerLink="/patient/prescriptions" class="small">View</a></div>
+            <ul class="mini" *ngIf="rxs().length; else noRx">
+              <li *ngFor="let r of rxs()"><i class="bi bi-capsule"></i><span><b>{{ r.medicines.length }} medicine(s) · {{ r.code }}</b><small>{{ r.date | niceDate }} · {{ r.diagnosis }}</small></span></li>
+            </ul>
+            <ng-template #noRx><app-empty-state icon="capsule" title="No prescriptions"></app-empty-state></ng-template>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-xl-4">
+      <div class="mn-card mb-4">
+        <div class="mn-card-header"><h2>Lab reports</h2><a routerLink="/patient/lab-reports" class="small">View</a></div>
+        <ul class="mini" *ngIf="labs().length; else noLab">
+          <li *ngFor="let l of labs()"><i class="bi bi-clipboard2-data"></i><span><b>{{ l.testName }}</b><small>{{ l.testDate | niceDate }}</small></span><app-status-badge [status]="l.status"></app-status-badge></li>
+        </ul>
+        <ng-template #noLab><app-empty-state icon="clipboard2" title="No lab reports"></app-empty-state></ng-template>
+      </div>
+      <div class="mn-card mb-4">
+        <div class="mn-card-header"><h2>Outstanding bills</h2><a routerLink="/patient/billing" class="small">Pay</a></div>
+        <ul class="mini" *ngIf="dueInvoices().length; else noDue">
+          <li *ngFor="let i of dueInvoices()"><i class="bi bi-receipt"></i><span><b>{{ i.code }}</b><small>Due {{ i.dueDate | niceDate }}</small></span><b>{{ h.invoices.balance(i) | inr }}</b></li>
+        </ul>
+        <ng-template #noDue><app-empty-state icon="check2-circle" title="All bills paid" message="Thank you!"></app-empty-state></ng-template>
+      </div>
+      <div class="mn-card">
+        <div class="mn-card-header"><h2>Notifications</h2><a routerLink="/patient/notifications" class="small">All</a></div>
+        <ul class="mini">
+          <li *ngFor="let n of notif.mine().slice(0, 4)"><i class="bi" [class]="'bi bi-' + icon(n.type)"></i><span><b>{{ n.title }}</b><small>{{ n.createdAt | timeAgo }}</small></span></li>
+          <li *ngIf="!notif.mine().length" class="text-muted small">No notifications.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</ng-container>

@@ -1,0 +1,35 @@
+<app-page-header title="Medical records" subtitle="Your visit history, diagnoses and treatment plans"></app-page-header>
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="mn-card mn-card-body mb-4" *ngIf="h.currentPatient() as p">
+      <h2 class="h6 mb-3">Health summary</h2>
+      <div class="info-grid" style="grid-template-columns: 1fr 1fr">
+        <div class="info-item"><div class="label">Blood group</div><div class="value">{{ p.bloodGroup }}</div></div>
+        <div class="info-item"><div class="label">Age</div><div class="value">{{ h.age(p) }} yrs</div></div>
+        <div class="info-item"><div class="label">Height</div><div class="value">{{ p.heightCm ?? '—' }} cm</div></div>
+        <div class="info-item"><div class="label">Weight</div><div class="value">{{ p.weightKg ?? '—' }} kg</div></div>
+      </div>
+      <div class="mt-3 small"><b class="d-block mb-1">Allergies</b><span class="badge text-bg-danger-subtle text-danger-emphasis me-1" *ngFor="let a of p.allergies">{{ a }}</span><span class="text-muted" *ngIf="!p.allergies.length">None recorded</span></div>
+      <div class="mt-3 small"><b class="d-block mb-1">Ongoing conditions</b><span class="badge text-bg-warning-subtle text-warning-emphasis me-1" *ngFor="let c of p.chronicConditions">{{ c }}</span><span class="text-muted" *ngIf="!p.chronicConditions.length">None recorded</span></div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="mn-card mn-card-body">
+      <h2 class="h6 mb-4">Visit timeline</h2>
+      <ul class="timeline" *ngIf="records().length; else empty">
+        <li *ngFor="let r of records()">
+          <span class="dot"><i class="bi bi-journal-medical"></i></span>
+          <div class="d-flex justify-content-between flex-wrap gap-2">
+            <div><b>{{ r.diagnosis }}</b><small class="d-block text-muted">{{ r.visitDate | niceDate }} · {{ h.doctorName(r.doctorId) }} · {{ h.departmentName(h.doctor(r.doctorId)?.departmentId) }}</small></div>
+            <button class="btn btn-light btn-sm" (click)="sel.set(r)">View details</button>
+          </div>
+          <p class="small text-muted mt-2 mb-0">{{ r.treatment }}</p>
+        </li>
+      </ul>
+      <ng-template #empty><app-empty-state icon="journal" title="No medical records yet" message="Records appear after your consultation is completed."></app-empty-state></ng-template>
+    </div>
+  </div>
+</div>
+<app-modal [open]="!!sel()" title="Visit record" size="lg" (close)="sel.set(null)">
+  <app-record-view *ngIf="sel() as r" [rec]="r"></app-record-view>
+</app-modal>

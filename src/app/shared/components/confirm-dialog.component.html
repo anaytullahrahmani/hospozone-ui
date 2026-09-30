@@ -1,0 +1,12 @@
+<app-modal [open]="!!c.state()" [title]="c.state()?.title ?? ''" size="sm" (close)="c.close(false)">
+  <div class="d-flex gap-3" *ngIf="c.state() as s">
+    <span class="ico flex-shrink-0" [class.danger]="s.tone === 'danger'" [class.warn]="s.tone === 'warning'">
+      <i class="bi" [class]="s.tone === 'danger' ? 'bi bi-exclamation-triangle' : 'bi bi-question-circle'" aria-hidden="true"></i>
+    </span>
+    <p class="mb-0 text-muted">{{ s.message }}</p>
+  </div>
+  <ng-container modal-footer *ngIf="c.state() as s">
+    <button class="btn btn-light" (click)="c.close(false)">{{ s.cancelText }}</button>
+    <button class="btn" [class.btn-danger]="s.tone === 'danger'" [class.btn-warning]="s.tone === 'warning'" [class.btn-primary]="s.tone === 'primary'" (click)="c.close(true)">{{ s.confirmText }}</button>
+  </ng-container>
+</app-modal>

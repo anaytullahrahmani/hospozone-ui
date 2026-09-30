@@ -1,0 +1,203 @@
+<section class="page-banner pb-5">
+  <div class="container position-relative">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb small mb-2"><li class="breadcrumb-item"><a routerLink="/">Home</a></li><li class="breadcrumb-item active">Book appointment</li></ol></nav>
+    <h1>Book an appointment</h1>
+    <p class="mb-0">Choose a department, doctor and time — you'll get an appointment ID instantly.</p>
+  </div>
+</section>
+
+<section class="section pt-0">
+  <div class="container">
+    <!-- ═══ CONFIRMATION ═══ -->
+    <div class="booking-shell mn-card" *ngIf="booked() as a">
+      <div class="done">
+        <span class="done-ico"><i class="bi bi-check-lg"></i></span>
+        <h2 class="h4 mt-3 mb-1">Appointment requested!</h2>
+        <p class="text-muted">We've sent the details to {{ h.patient(a.patientId)?.email }}. The front desk will confirm shortly.</p>
+
+        <div class="ticket">
+          <div class="ticket-head"><span>Appointment ID</span><b>{{ a.code }}</b></div>
+          <div class="ticket-grid">
+            <div><small>Patient</small><b>{{ h.patientName(a.patientId) }}</b></div>
+            <div><small>Doctor</small><b>{{ h.doctorName(a.doctorId) }}</b></div>
+            <div><small>Department</small><b>{{ h.departmentName(a.departmentId) }}</b></div>
+            <div><small>Date</small><b>{{ a.date | niceDate: true }}</b></div>
+            <div><small>Time</small><b>{{ a.time | time12 }}</b></div>
+            <div><small>Status</small><app-status-badge [status]="a.status"></app-status-badge></div>
+            <div><small>Room</small><b>{{ h.doctor(a.doctorId)?.room }}</b></div>
+            <div><small>Fee (pay at visit)</small><b>{{ h.doctor(a.doctorId)?.consultationFee | inr }}</b></div>
+          </div>
+          <p class="small text-muted mb-0 mt-3"><i class="bi bi-info-circle me-1"></i>Please arrive 15 minutes early with a photo ID and any previous reports.</p>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 justify-content-center mt-4">
+          <a *ngIf="auth.user()?.role === 'patient'" routerLink="/patient/appointments" class="btn btn-primary">View in my portal</a>
+          <ng-container *ngIf="!auth.user()">
+            <a routerLink="/auth/login" class="btn btn-primary">Log in to track (password: patient123)</a>
+          </ng-container>
+          <button class="btn btn-light" (click)="restart()">Book another</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ WIZARD ═══ -->
+    <div class="booking-shell mn-card" *ngIf="!booked()">
+      <ol class="stepper" aria-label="Booking progress">
+        <li *ngFor="let s of steps; let i = index" [class.active]="step() === i" [class.done]="i < step()">
+          <button type="button" (click)="go(i)" [disabled]="i > step() && !canGo(i)" [attr.aria-current]="step() === i ? 'step' : null">
+            <span class="num"><i *ngIf="i < step()" class="bi bi-check-lg"></i><ng-container *ngIf="i >= step()">{{ i + 1 }}</ng-container></span>
+            <span class="lbl">{{ s }}</span>
+          </button>
+        </li>
+      </ol>
+
+      <div class="row g-0">
+        <div class="col-lg-8 step-body">
+          <!-- 1. Department -->
+          <div *ngIf="step() === 0" class="fade-in">
+            <h2 class="h5">Which department do you need?</h2>
+            <p class="text-muted small">Not sure? Choose General Medicine — our physicians will refer you.</p>
+            <div class="pick-grid">
+              <button type="button" *ngFor="let d of h.departments.active()" class="pick" [class.sel]="depId() === d.id" (click)="pickDept(d.id)" [disabled]="!h.doctors.byDepartment(d.id).length">
+                <span class="pi" [style.background]="toneFor(d.slug)[0]" [style.color]="toneFor(d.slug)[1]"><i class="bi" [class]="'bi bi-' + d.icon"></i></span>
+                <span class="text-start"><b>{{ d.name }}</b><small>{{ h.doctors.byDepartment(d.id).length }} doctor(s)</small></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. Doctor -->
+          <div *ngIf="step() === 1" class="fade-in">
+            <h2 class="h5">Choose a doctor in {{ dept()?.name }}</h2>
+            <div class="d-grid gap-3 mt-3" *ngIf="doctorsInDept().length; else noDoc">
+              <button type="button" *ngFor="let d of doctorsInDept()" class="doc-pick" [class.sel]="docId() === d.id" (click)="pickDoctor(d.id)">
+                <app-avatar [src]="d.photo" [name]="d.name" [size]="56"></app-avatar>
+                <span class="flex-grow-1 text-start">
+                  <b class="d-block">{{ d.name }}</b>
+                  <small class="text-primary fw-600">{{ d.specialization }}</small>
+                  <small class="d-block text-muted">{{ d.experienceYears }} yrs · {{ d.availableDays.join(', ') }} · {{ d.startTime }}–{{ d.endTime }}</small>
+                </span>
+                <span class="text-end"><small class="d-block text-muted">Fee</small><b>{{ d.consultationFee | inr }}</b></span>
+              </button>
+            </div>
+            <ng-template #noDoc><app-empty-state icon="person-x" title="No doctors available" message="Please pick another department."></app-empty-state></ng-template>
+          </div>
+
+          <!-- 3. Date -->
+          <div *ngIf="step() === 2" class="fade-in">
+            <h2 class="h5">Pick a date</h2>
+            <p class="text-muted small">{{ doctor()?.name }} consults on {{ doctor()?.availableDays?.join(', ') }}. Next 14 days shown.</p>
+            <div class="date-grid">
+              <button type="button" *ngFor="let d of days()" class="date" [class.sel]="date() === d.date" [disabled]="!d.open" (click)="pickDate(d.date)"
+                      [attr.aria-label]="d.wk + ' ' + d.num + ' ' + d.month + (d.open ? ', ' + d.free + ' slots' : ', unavailable')">
+                <small>{{ d.wk }}</small><b>{{ d.num }}</b><small>{{ d.month }}</small>
+                <span class="free" *ngIf="d.open">{{ d.free }} slots</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4. Time -->
+          <div *ngIf="step() === 3" class="fade-in">
+            <h2 class="h5">Available times on {{ date() | niceDate: true }}</h2>
+            <p class="text-muted small">Greyed-out slots are already booked.</p>
+            <div *ngFor="let g of slotGroups()" class="mb-3">
+              <div class="small fw-600 mb-2"><i class="bi me-1" [class]="'bi bi-' + g.icon + ' me-1'"></i>{{ g.label }}</div>
+              <div class="slot-grid">
+                <button type="button" *ngFor="let s of g.items" class="slot" [class.sel]="time() === s.time" [disabled]="!s.available" (click)="pickTime(s.time)">{{ s.label }}</button>
+              </div>
+            </div>
+            <app-empty-state *ngIf="!slotGroups().length" icon="clock" title="No slots on this day" message="Please choose another date."></app-empty-state>
+          </div>
+
+          <!-- 5. Patient details -->
+          <form *ngIf="step() === 4" class="fade-in" [formGroup]="form" (ngSubmit)="toReview()" novalidate>
+            <h2 class="h5">Patient details</h2>
+            <p class="text-muted small" *ngIf="auth.user()?.role === 'patient'"><i class="bi bi-person-check me-1"></i>Booking as {{ auth.user()?.name }}.</p>
+            <p class="text-muted small" *ngIf="!auth.user()">Already registered? <a routerLink="/auth/login" [queryParams]="{ returnUrl: '/book-appointment' }">Log in</a> to autofill.</p>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label required" for="bn">Full name</label>
+                <input id="bn" class="form-control" formControlName="name" [class.is-invalid]="bad('name')" autocomplete="name" />
+                <div class="invalid-msg" *ngIf="bad('name')">Enter the patient's full name.</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label required" for="bp">Mobile number</label>
+                <input id="bp" class="form-control" formControlName="phone" inputmode="tel" placeholder="98XXXXXXXX" [class.is-invalid]="bad('phone')" autocomplete="tel" />
+                <div class="invalid-msg" *ngIf="bad('phone')">Enter a valid 10-digit Indian mobile number.</div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label required" for="be">Email</label>
+                <input id="be" type="email" class="form-control" formControlName="email" [class.is-invalid]="bad('email')" autocomplete="email" />
+                <div class="invalid-msg" *ngIf="bad('email')">Enter a valid email.</div>
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label required" for="ba">Age</label>
+                <input id="ba" type="number" class="form-control" formControlName="age" min="0" max="120" [class.is-invalid]="bad('age')" />
+                <div class="invalid-msg" *ngIf="bad('age')">0–120</div>
+              </div>
+              <div class="col-6 col-md-3">
+                <label class="form-label required" for="bg">Gender</label>
+                <select id="bg" class="form-select" formControlName="gender" [class.is-invalid]="bad('gender')">
+                  <option value="" disabled>Select</option><option>Male</option><option>Female</option><option>Other</option>
+                </select>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="bt">Visit type</label>
+                <select id="bt" class="form-select" formControlName="type"><option>New Consultation</option><option>Follow-up</option><option>Teleconsult</option></select>
+              </div>
+              <div class="col-12">
+                <label class="form-label required" for="br">Reason for visit</label>
+                <textarea id="br" rows="3" class="form-control" formControlName="reason" placeholder="Briefly describe your symptoms or purpose of visit" [class.is-invalid]="bad('reason')"></textarea>
+                <div class="d-flex justify-content-between"><div class="invalid-msg" *ngIf="bad('reason')">Please add a short reason (min 5 characters).</div><small class="text-muted ms-auto">{{ form.controls.reason.value.length }}/300</small></div>
+              </div>
+            </div>
+            <div class="d-flex justify-content-between mt-4">
+              <button type="button" class="btn btn-light" (click)="step.set(3)"><i class="bi bi-arrow-left me-1"></i>Back</button>
+              <button class="btn btn-primary px-4">Review booking <i class="bi bi-arrow-right ms-1"></i></button>
+            </div>
+          </form>
+
+          <!-- 6. Review -->
+          <div *ngIf="step() === 5" class="fade-in">
+            <h2 class="h5">Review & confirm</h2>
+            <div class="review">
+              <div><small>Department</small><b>{{ dept()?.name }}</b></div>
+              <div><small>Doctor</small><b>{{ doctor()?.name }}</b></div>
+              <div><small>Date</small><b>{{ date() | niceDate: true }}</b></div>
+              <div><small>Time</small><b>{{ time() | time12 }}</b></div>
+              <div><small>Patient</small><b>{{ form.getRawValue().name }}</b></div>
+              <div><small>Contact</small><b>{{ form.getRawValue().phone }}</b></div>
+              <div class="full"><small>Reason</small><b>{{ form.getRawValue().reason }}</b></div>
+            </div>
+            <div class="form-check mt-3 small">
+              <input class="form-check-input" type="checkbox" id="agree" [checked]="agreed()" (change)="agreed.set($any($event.target).checked)" />
+              <label class="form-check-label" for="agree">I confirm the details are correct and agree to the hospital's appointment & cancellation policy.</label>
+            </div>
+            <div class="d-flex justify-content-between mt-4">
+              <button type="button" class="btn btn-light" (click)="step.set(4)"><i class="bi bi-arrow-left me-1"></i>Edit details</button>
+              <button type="button" class="btn btn-primary px-4" [disabled]="submitting() || !agreed()" (click)="confirm()">
+                <span *ngIf="submitting()" class="spinner-border spinner-border-sm me-2"></span>{{ submitting() ? 'Booking…' : 'Confirm appointment' }}
+              </button>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between mt-4" *ngIf="step() > 0 && step() < 4">
+            <button type="button" class="btn btn-light" (click)="step.set(step() - 1)"><i class="bi bi-arrow-left me-1"></i>Back</button>
+          </div>
+        </div>
+
+        <!-- Summary -->
+        <aside class="col-lg-4 summary">
+          <h2 class="h6 text-uppercase small text-muted mb-3">Your appointment</h2>
+          <div class="sum-row"><i class="bi bi-buildings"></i><span><small>Department</small>{{ dept()?.name || '—' }}</span></div>
+          <div class="sum-row" *ngIf="doctor() as d"><app-avatar [src]="d.photo" [name]="d.name" [size]="28"></app-avatar><span><small>Doctor</small>{{ d.name }}</span></div>
+          <div class="sum-row" *ngIf="!doctor()"><i class="bi bi-person-badge"></i><span><small>Doctor</small>—</span></div>
+          <div class="sum-row"><i class="bi bi-calendar3"></i><span><small>Date</small>{{ date() ? (date() | niceDate: true) : '—' }}</span></div>
+          <div class="sum-row"><i class="bi bi-clock"></i><span><small>Time</small>{{ time() ? (time() | time12) : '—' }}</span></div>
+          <div class="sum-row" *ngIf="doctor() as d"><i class="bi bi-geo-alt"></i><span><small>Location</small>{{ dept()?.floor }} · {{ d.room }}</span></div>
+          <div class="fee" *ngIf="doctor() as d"><span>Consultation fee</span><b>{{ d.consultationFee | inr }}</b></div>
+          <p class="small text-muted mt-3 mb-0"><i class="bi bi-shield-check me-1"></i>Free cancellation up to 2 hours before your slot.</p>
+        </aside>
+      </div>
+    </div>
+  </div>
+</section>

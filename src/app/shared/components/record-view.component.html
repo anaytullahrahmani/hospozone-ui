@@ -1,0 +1,17 @@
+<div class="info-grid mb-3">
+  <div class="info-item"><div class="label">Patient</div><div class="value">{{ h.patientName(rec.patientId) }}</div></div>
+  <div class="info-item"><div class="label">Doctor</div><div class="value">{{ h.doctorName(rec.doctorId) }}</div></div>
+  <div class="info-item"><div class="label">Visit date</div><div class="value">{{ rec.visitDate | niceDate }}</div></div>
+  <div class="info-item"><div class="label">Follow-up</div><div class="value">{{ rec.followUpDate ? (rec.followUpDate | niceDate) : '—' }}</div></div>
+</div>
+<div class="vitals mb-3" *ngIf="rec.vitals as v">
+  <span><i class="bi bi-heart-pulse"></i>BP <b>{{ v.bp }}</b></span><span><i class="bi bi-activity"></i>Pulse <b>{{ v.pulse }}</b></span>
+  <span><i class="bi bi-thermometer-half"></i>Temp <b>{{ v.tempF }}°F</b></span><span><i class="bi bi-lungs"></i>SpO₂ <b>{{ v.spo2 }}%</b></span>
+</div>
+<dl class="rec">
+  <dt>Symptoms</dt><dd><span class="chip" *ngFor="let s of rec.symptoms">{{ s }}</span></dd>
+  <dt>Diagnosis</dt><dd class="fw-600">{{ rec.diagnosis }}</dd>
+  <dt>Medical history</dt><dd>{{ rec.medicalHistory }}</dd>
+  <dt>Doctor's notes</dt><dd>{{ rec.doctorNotes }}</dd>
+  <dt>Treatment plan</dt><dd>{{ rec.treatment }}</dd>
+</dl>

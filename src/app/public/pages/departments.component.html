@@ -1,0 +1,23 @@
+<section class="page-banner">
+  <div class="container position-relative">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb small mb-2"><li class="breadcrumb-item"><a routerLink="/">Home</a></li><li class="breadcrumb-item active">Departments</li></ol></nav>
+    <h1>Departments & specialities</h1>
+    <p>From routine check-ups to complex surgery — find the right team for your care.</p>
+    <div class="search-inline">
+      <i class="bi bi-search"></i>
+      <label for="depq" class="visually-hidden">Search departments</label>
+      <input id="depq" placeholder="Search a department or service…" [ngModel]="q()" (ngModelChange)="q.set($event)" />
+    </div>
+  </div>
+</section>
+<section class="section pt-4">
+  <div class="container">
+    <app-skeleton *ngIf="departments.loading()" variant="cards" [rows]="8"></app-skeleton>
+    <div class="row g-4" *ngIf="!departments.loading() && list().length">
+      <div class="col-sm-6 col-lg-4 col-xl-3" *ngFor="let d of list()"><app-department-card [department]="d"></app-department-card></div>
+    </div>
+    <div class="mn-card" *ngIf="!departments.loading() && !list().length">
+      <app-empty-state icon="search" title="No department found" message="Try a different keyword such as 'heart' or 'MRI'."></app-empty-state>
+    </div>
+  </div>
+</section>

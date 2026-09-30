@@ -1,0 +1,21 @@
+<div class="printable">
+  <app-doc-letterhead docTitle="Laboratory Report" [code]="lab.code"></app-doc-letterhead>
+  <div class="info-grid mb-4">
+    <div class="info-item"><div class="label">Patient</div><div class="value">{{ h.patientName(lab.patientId) }}</div></div>
+    <div class="info-item"><div class="label">Referred by</div><div class="value">{{ h.doctorName(lab.doctorId) }}</div></div>
+    <div class="info-item"><div class="label">Department</div><div class="value">{{ h.departmentName(lab.departmentId) }}</div></div>
+    <div class="info-item"><div class="label">Test date</div><div class="value">{{ lab.testDate | niceDate }}</div></div>
+  </div>
+  <table class="table table-mn">
+    <thead><tr><th>Test</th><th>Result</th><th>Reference range</th><th>Flag</th><th>Status</th></tr></thead>
+    <tbody><tr>
+      <td class="fw-600">{{ lab.testName }}</td>
+      <td [class.text-danger]="lab.flag === 'High'" [class.text-warning]="lab.flag === 'Low'" class="fw-600">{{ lab.result }}</td>
+      <td class="text-muted">{{ lab.referenceRange }}</td>
+      <td><app-status-badge *ngIf="lab.flag" [status]="lab.flag"></app-status-badge><span *ngIf="!lab.flag">—</span></td>
+      <td><app-status-badge [status]="lab.status"></app-status-badge></td>
+    </tr></tbody>
+  </table>
+  <p class="small text-muted mb-0" *ngIf="lab.status !== 'Completed'"><i class="bi bi-hourglass-split me-1"></i>Results will appear here and you'll be notified once the report is verified.</p>
+  <p class="small text-muted mb-0" *ngIf="lab.status === 'Completed'"><i class="bi bi-patch-check me-1 text-success"></i>Electronically verified by the Department of Laboratory Medicine.</p>
+</div>

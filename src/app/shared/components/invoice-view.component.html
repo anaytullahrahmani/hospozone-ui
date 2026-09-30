@@ -1,0 +1,26 @@
+<div class="printable">
+  <app-doc-letterhead docTitle="Tax Invoice" [code]="inv.code"></app-doc-letterhead>
+  <div class="info-grid mb-4">
+    <div class="info-item"><div class="label">Billed to</div><div class="value">{{ h.patientName(inv.patientId) }}</div><small class="text-muted">{{ inv.patientId }}</small></div>
+    <div class="info-item"><div class="label">Doctor</div><div class="value">{{ h.doctorName(inv.doctorId) }}</div></div>
+    <div class="info-item"><div class="label">Appointment</div><div class="value">{{ inv.appointmentId || '—' }}</div></div>
+    <div class="info-item"><div class="label">Invoice date</div><div class="value">{{ inv.date | niceDate }}</div></div>
+    <div class="info-item"><div class="label">Due date</div><div class="value">{{ inv.dueDate | niceDate }}</div></div>
+    <div class="info-item"><div class="label">Status</div><div class="value"><app-status-badge [status]="inv.status"></app-status-badge></div></div>
+  </div>
+  <table class="table table-mn">
+    <thead><tr><th>Service</th><th class="text-end">Amount</th></tr></thead>
+    <tbody>
+      <tr><td>Consultation charge</td><td class="text-end">{{ inv.consultationCharge | inr }}</td></tr>
+      <tr *ngIf="inv.labCharges"><td>Laboratory charges</td><td class="text-end">{{ inv.labCharges | inr }}</td></tr>
+      <tr *ngIf="inv.medicineCharges"><td>Pharmacy / medicines</td><td class="text-end">{{ inv.medicineCharges | inr }}</td></tr>
+      <tr *ngFor="let s of inv.otherServices"><td>{{ s.description }}</td><td class="text-end">{{ s.amount | inr }}</td></tr>
+      <tr *ngIf="inv.discount"><td class="text-success">Discount</td><td class="text-end text-success">− {{ inv.discount | inr }}</td></tr>
+      <tr><td class="text-muted">Subtotal</td><td class="text-end">{{ subtotal | inr }}</td></tr>
+      <tr><td class="text-muted">GST ({{ inv.taxPercent }}%)</td><td class="text-end">{{ tax | inr }}</td></tr>
+      <tr class="tot"><td>Total</td><td class="text-end">{{ total | inr }}</td></tr>
+      <tr><td class="text-muted">Amount paid</td><td class="text-end">{{ inv.amountPaid | inr }}</td></tr>
+      <tr class="bal"><td>Balance due</td><td class="text-end">{{ (inv.status === 'Refunded' ? 0 : total - inv.amountPaid) | inr }}</td></tr>
+    </tbody>
+  </table>
+</div>

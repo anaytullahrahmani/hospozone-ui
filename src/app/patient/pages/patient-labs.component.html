@@ -1,0 +1,24 @@
+<app-page-header title="Lab reports" subtitle="Results are released here once verified by the lab"></app-page-header>
+<div class="mn-card">
+  <div class="table-responsive" *ngIf="list().length; else empty">
+    <table class="table table-mn">
+      <thead><tr><th>Report</th><th>Test</th><th>Test date</th><th>Result</th><th>Reference range</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        <tr *ngFor="let l of list()">
+          <td class="text-muted">{{ l.code }}</td>
+          <td class="fw-600">{{ l.testName }}<small class="d-block text-muted fw-normal">{{ h.doctorName(l.doctorId) }}</small></td>
+          <td class="text-nowrap">{{ l.testDate | niceDate }}</td>
+          <td [class.text-danger]="l.flag === 'High'" [class.text-warning]="l.flag === 'Low'">{{ l.result }}</td>
+          <td class="text-muted small">{{ l.referenceRange }}</td>
+          <td><app-status-badge [status]="l.status"></app-status-badge></td>
+          <td class="text-end"><button class="btn btn-light btn-sm" [disabled]="l.status !== 'Completed'" (click)="sel.set(l)">View report</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <ng-template #empty><app-empty-state icon="clipboard2" title="No lab reports" message="Tests ordered by your doctor will appear here."></app-empty-state></ng-template>
+</div>
+<app-modal [open]="!!sel()" title="Lab report" size="lg" (close)="sel.set(null)">
+  <app-lab-view *ngIf="sel() as l" [lab]="l"></app-lab-view>
+  <ng-container modal-footer><button class="btn btn-light" (click)="print()"><i class="bi bi-download me-1"></i>Download / Print</button><button class="btn btn-primary" (click)="sel.set(null)">Close</button></ng-container>
+</app-modal>

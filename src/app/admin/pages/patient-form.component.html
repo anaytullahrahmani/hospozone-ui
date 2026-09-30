@@ -1,0 +1,36 @@
+<app-modal [open]="open" [title]="patient ? 'Edit patient' : 'Register new patient'" [subtitle]="patient?.id ?? ''" size="lg" (close)="closed.emit()">
+  <form [formGroup]="form" id="patientForm" (ngSubmit)="save()" novalidate>
+    <h3 class="h6 text-muted text-uppercase small mb-3">Personal</h3>
+    <div class="row g-3 mb-4">
+      <div class="col-md-6"><label class="form-label required" for="f-n">Full name</label><input id="f-n" class="form-control" formControlName="name" [class.is-invalid]="bad('name')" /><div class="invalid-msg" *ngIf="bad('name')">Name is required (min 3 chars).</div></div>
+      <div class="col-6 col-md-3"><label class="form-label required" for="f-d">Date of birth</label><input id="f-d" type="date" class="form-control" formControlName="dob" [max]="max" [class.is-invalid]="bad('dob')" /></div>
+      <div class="col-6 col-md-3"><label class="form-label required" for="f-g">Gender</label><select id="f-g" class="form-select" formControlName="gender"><option>Male</option><option>Female</option><option>Other</option></select></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="f-b">Blood group</label><select id="f-b" class="form-select" formControlName="bloodGroup"><option *ngFor="let b of groups">{{ b }}</option></select></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="f-s">Status</label><select id="f-s" class="form-select" formControlName="status"><option>Active</option><option>Inactive</option></select></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="f-h">Height (cm)</label><input id="f-h" type="number" class="form-control" formControlName="heightCm" /></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="f-w">Weight (kg)</label><input id="f-w" type="number" class="form-control" formControlName="weightKg" /></div>
+    </div>
+    <h3 class="h6 text-muted text-uppercase small mb-3">Contact</h3>
+    <div class="row g-3 mb-4">
+      <div class="col-md-6"><label class="form-label required" for="f-p">Phone</label><input id="f-p" class="form-control" formControlName="phone" [class.is-invalid]="bad('phone')" /><div class="invalid-msg" *ngIf="bad('phone')">Valid Indian mobile required.</div></div>
+      <div class="col-md-6"><label class="form-label required" for="f-e">Email</label><input id="f-e" type="email" class="form-control" formControlName="email" [class.is-invalid]="bad('email')" /><div class="invalid-msg" *ngIf="form.get('email')?.hasError('taken')">Email already registered.</div><div class="invalid-msg" *ngIf="bad('email') && !form.get('email')?.hasError('taken')">Valid email required.</div></div>
+      <div class="col-md-8"><label class="form-label" for="f-a">Address</label><input id="f-a" class="form-control" formControlName="address" /></div>
+      <div class="col-md-4"><label class="form-label" for="f-c">City</label><input id="f-c" class="form-control" formControlName="city" /></div>
+    </div>
+    <h3 class="h6 text-muted text-uppercase small mb-3">Emergency contact</h3>
+    <div class="row g-3 mb-4" formGroupName="emergencyContact">
+      <div class="col-md-5"><label class="form-label" for="f-en">Name</label><input id="f-en" class="form-control" formControlName="name" /></div>
+      <div class="col-md-3"><label class="form-label" for="f-er">Relation</label><input id="f-er" class="form-control" formControlName="relation" /></div>
+      <div class="col-md-4"><label class="form-label" for="f-ep">Phone</label><input id="f-ep" class="form-control" formControlName="phone" /></div>
+    </div>
+    <h3 class="h6 text-muted text-uppercase small mb-3">Medical</h3>
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label" for="f-al">Allergies (comma separated)</label><input id="f-al" class="form-control" formControlName="allergies" /></div>
+      <div class="col-md-6"><label class="form-label" for="f-cc">Chronic conditions</label><input id="f-cc" class="form-control" formControlName="chronicConditions" /></div>
+    </div>
+  </form>
+  <ng-container modal-footer>
+    <button type="button" class="btn btn-light" (click)="closed.emit()">Cancel</button>
+    <button type="submit" form="patientForm" class="btn btn-primary" [disabled]="saving()"><span *ngIf="saving()" class="spinner-border spinner-border-sm me-2"></span>{{ patient ? 'Save changes' : 'Register patient' }}</button>
+  </ng-container>
+</app-modal>

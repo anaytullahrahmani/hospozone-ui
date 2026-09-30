@@ -1,0 +1,44 @@
+<app-page-header title="Reports" subtitle="Filter, review and export hospital data">
+  <button class="btn btn-light btn-sm" (click)="print()"><i class="bi bi-printer me-1"></i>Print</button>
+  <button class="btn btn-primary btn-sm" (click)="exportCsv()" [disabled]="!report().rows.length"><i class="bi bi-file-earmark-spreadsheet me-1"></i>Export CSV</button>
+</app-page-header>
+
+<div class="report-types mb-4">
+  <button *ngFor="let r of types" class="rt mn-card" [class.on]="key() === r.key" (click)="select(r.key)" [attr.aria-pressed]="key() === r.key">
+    <i class="bi" [class]="'bi bi-' + r.icon"></i><span>{{ r.label }}</span>
+  </button>
+</div>
+
+<div class="mn-card mb-4">
+  <div class="mn-card-body">
+    <div class="row g-2 align-items-end">
+      <div class="col-6 col-md-2"><label class="form-label small" for="rf">From</label><input id="rf" type="date" class="form-control" [ngModel]="from()" (ngModelChange)="from.set($event)" /></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="rt">To</label><input id="rt" type="date" class="form-control" [ngModel]="to()" (ngModelChange)="to.set($event)" /></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="rd">Department</label><select id="rd" class="form-select" [ngModel]="dep()" (ngModelChange)="dep.set($event)"><option value="">All</option><option *ngFor="let d of h.departments.items()" [value]="d.id">{{ d.name }}</option></select></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="rdoc">Doctor</label><select id="rdoc" class="form-select" [ngModel]="doc()" (ngModelChange)="doc.set($event)"><option value="">All</option><option *ngFor="let d of h.doctors.items()" [value]="d.id">{{ d.name }}</option></select></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="rs">Status</label><select id="rs" class="form-select" [ngModel]="status()" (ngModelChange)="status.set($event)" [disabled]="!report().statuses.length"><option value="">All</option><option *ngFor="let s of report().statuses">{{ s }}</option></select></div>
+      <div class="col-6 col-md-2"><label class="form-label small" for="rq">Search</label><input id="rq" class="form-control" [ngModel]="q()" (ngModelChange)="q.set($event)" placeholder="Filter rows" /></div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      <button class="btn btn-sm btn-light" *ngFor="let p of presets" (click)="preset(p.days)">{{ p.label }}</button>
+      <button class="btn btn-sm btn-link" (click)="reset()">Reset filters</button>
+    </div>
+  </div>
+</div>
+
+<div class="printable">
+  <h2 class="h5 mb-3">{{ current().label }} report <small class="text-muted fw-normal">· {{ from() | niceDate }} – {{ to() | niceDate }}</small></h2>
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3" *ngFor="let s of report().summary"><div class="mn-card p-3 h-100"><small class="text-muted d-block">{{ s.label }}</small><b class="fs-5">{{ s.value }}</b></div></div>
+  </div>
+  <div class="mn-card">
+    <div class="table-responsive" *ngIf="report().rows.length; else empty">
+      <table class="table table-mn">
+        <thead><tr><th *ngFor="let c of report().columns">{{ c }}</th></tr></thead>
+        <tbody><tr *ngFor="let r of report().rows.slice(0, limit())"><td *ngFor="let c of r" class="small">{{ c }}</td></tr></tbody>
+      </table>
+      <div class="text-center py-2" *ngIf="report().rows.length > limit()"><button class="btn btn-sm btn-light" (click)="limit.set(limit() + 50)">Show more ({{ report().rows.length - limit() }} remaining)</button></div>
+    </div>
+    <ng-template #empty><app-empty-state icon="bar-chart" title="No data for these filters" message="Widen the date range or clear filters."></app-empty-state></ng-template>
+  </div>
+</div>

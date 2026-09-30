@@ -1,0 +1,4 @@
+<span class="avatar" [style.width.px]="size" [style.height.px]="size" [style.fontSize.px]="size * 0.38" [ngClass]="'tone-' + tone">
+  <img *ngIf="src && !failed" [src]="src" [alt]="name" (error)="failed = true" loading="lazy" />
+  <span *ngIf="!src || failed" aria-hidden="true">{{ initials }}</span>
+</span>

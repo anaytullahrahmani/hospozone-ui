@@ -1,0 +1,67 @@
+<section class="page-banner">
+  <div class="container position-relative">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb small mb-2"><li class="breadcrumb-item"><a routerLink="/">Home</a></li><li class="breadcrumb-item active">Doctors</li></ol></nav>
+    <h1>Find a doctor</h1>
+    <p class="mb-0">Search {{ doctors.activeDoctors().length }} consultants by name, speciality, availability and fee.</p>
+  </div>
+</section>
+
+<section class="section pt-4">
+  <div class="container">
+    <div class="filter-bar mn-card p-3 mb-4">
+      <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+          <label class="form-label small" for="dq">Search</label>
+          <div class="position-relative">
+            <i class="bi bi-search position-absolute text-muted" style="left:12px;top:50%;transform:translateY(-50%)"></i>
+            <input id="dq" class="form-control ps-5" placeholder="Name, specialty, qualification" [ngModel]="q()" (ngModelChange)="q.set($event)" />
+          </div>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label small" for="ddep">Department</label>
+          <select id="ddep" class="form-select" [ngModel]="dep()" (ngModelChange)="dep.set($event)">
+            <option value="">All</option>
+            <option *ngFor="let d of departments.active()" [value]="d.id">{{ d.name }}</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label small" for="dday">Available on</label>
+          <select id="dday" class="form-select" [ngModel]="day()" (ngModelChange)="day.set($event)">
+            <option value="">Any day</option>
+            <option *ngFor="let d of days" [value]="d">{{ d }}</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label small" for="dg">Gender</label>
+          <select id="dg" class="form-select" [ngModel]="gender()" (ngModelChange)="gender.set($event)">
+            <option value="">Any</option><option>Male</option><option>Female</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <label class="form-label small" for="ds">Sort by</label>
+          <select id="ds" class="form-select" [ngModel]="sort()" (ngModelChange)="sort.set($event)">
+            <option value="rating">Top rated</option><option value="exp">Experience</option>
+            <option value="feeAsc">Fee: low to high</option><option value="feeDesc">Fee: high to low</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <span class="text-muted small"><b class="text-dark">{{ results().length }}</b> doctors found</span>
+      <button class="btn btn-sm btn-link" *ngIf="q() || dep() || day() || gender()" (click)="reset()">Clear filters</button>
+    </div>
+
+    <app-skeleton *ngIf="doctors.loading()" variant="cards" [rows]="8"></app-skeleton>
+    <ng-container *ngIf="!doctors.loading()">
+      <div class="row g-4" *ngIf="results().length; else none">
+        <div class="col-sm-6 col-lg-4 col-xl-3" *ngFor="let d of results()"><app-doctor-card [doctor]="d"></app-doctor-card></div>
+      </div>
+      <ng-template #none>
+        <div class="mn-card"><app-empty-state icon="person-x" title="No doctors match your filters" message="Try another department or day, or clear the filters.">
+          <button class="btn btn-primary btn-sm" (click)="reset()">Clear filters</button>
+        </app-empty-state></div>
+      </ng-template>
+    </ng-container>
+  </div>
+</section>

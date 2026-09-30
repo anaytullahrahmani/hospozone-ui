@@ -1,0 +1,22 @@
+<app-page-header title="Prescriptions" [subtitle]="list().length + ' prescription(s) from your doctors'"></app-page-header>
+<div class="row g-4" *ngIf="list().length; else empty">
+  <div class="col-lg-6" *ngFor="let rx of list()">
+    <div class="mn-card rx-card h-100">
+      <div class="mn-card-header">
+        <div><h2>{{ rx.diagnosis }}</h2><small class="text-muted">{{ rx.code }} · {{ rx.date | niceDate }} · {{ h.doctorName(rx.doctorId) }}</small></div>
+        <button class="btn btn-light btn-sm" (click)="sel.set(rx)"><i class="bi bi-printer me-1"></i>View</button>
+      </div>
+      <div class="px-3 pb-2">
+        <div class="med" *ngFor="let m of rx.medicines">
+          <i class="bi bi-capsule"></i>
+          <div><b>{{ m.medicine }}</b> — {{ m.dosage }}<small class="d-block text-muted">{{ m.frequency }} · {{ m.duration }}{{ m.instructions ? ' · ' + m.instructions : '' }}</small></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<ng-template #empty><div class="mn-card"><app-empty-state icon="capsule" title="No prescriptions yet"></app-empty-state></div></ng-template>
+<app-modal [open]="!!sel()" title="Prescription" size="lg" (close)="sel.set(null)">
+  <app-prescription-view *ngIf="sel() as rx" [rx]="rx"></app-prescription-view>
+  <ng-container modal-footer><button class="btn btn-light" (click)="print()"><i class="bi bi-printer me-1"></i>Print</button><button class="btn btn-primary" (click)="sel.set(null)">Done</button></ng-container>
+</app-modal>

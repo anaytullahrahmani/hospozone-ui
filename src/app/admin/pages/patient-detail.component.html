@@ -1,0 +1,104 @@
+<ng-container *ngIf="patient() as p; else nf">
+  <nav aria-label="breadcrumb"><ol class="breadcrumb small"><li class="breadcrumb-item"><a routerLink="/admin/patients">Patients</a></li><li class="breadcrumb-item active">{{ p.name }}</li></ol></nav>
+
+  <div class="mn-card mn-card-body mb-4">
+    <div class="profile-head">
+      <app-avatar [name]="p.name" [size]="72"></app-avatar>
+      <div class="flex-grow-1">
+        <div class="d-flex align-items-center gap-2 flex-wrap"><h1 class="h4 mb-0">{{ p.name }}</h1><app-status-badge [status]="p.status"></app-status-badge></div>
+        <div class="text-muted small mt-1">{{ p.id }} · {{ p.gender }} · {{ h.age(p) }} yrs · Registered {{ p.createdAt | niceDate }}</div>
+        <div class="d-flex flex-wrap gap-3 small mt-2"><span><i class="bi bi-telephone me-1"></i>{{ p.phone }}</span><span><i class="bi bi-envelope me-1"></i>{{ p.email }}</span></div>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a *ngIf="canBook()" class="btn btn-primary btn-sm" routerLink="/admin/appointments" [queryParams]="{ new: 1, patient: p.id }"><i class="bi bi-calendar-plus me-1"></i>Appointment</a>
+        <a *ngIf="clinical()" class="btn btn-soft btn-sm" routerLink="/admin/medical-records" [queryParams]="{ new: 1, patient: p.id }"><i class="bi bi-journal-plus me-1"></i>Record</a>
+        <a *ngIf="clinical()" class="btn btn-soft btn-sm" routerLink="/admin/prescriptions" [queryParams]="{ new: 1, patient: p.id }"><i class="bi bi-capsule me-1"></i>Prescription</a>
+        <a *ngIf="clinical()" class="btn btn-soft btn-sm" routerLink="/admin/lab-reports" [queryParams]="{ new: 1, patient: p.id }"><i class="bi bi-clipboard2-plus me-1"></i>Lab test</a>
+        <button *ngIf="canBook()" class="btn btn-light btn-sm" (click)="editOpen.set(true)"><i class="bi bi-pencil me-1"></i>Edit</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-xl-4">
+      <div class="mn-card mb-4">
+        <div class="mn-card-header"><h2>Personal information</h2></div>
+        <div class="mn-card-body info-grid" style="grid-template-columns: 1fr 1fr">
+          <div class="info-item"><div class="label">Date of birth</div><div class="value">{{ p.dob | niceDate }}</div></div>
+          <div class="info-item"><div class="label">Blood group</div><div class="value">{{ p.bloodGroup }}</div></div>
+          <div class="info-item"><div class="label">Height / Weight</div><div class="value">{{ p.heightCm ?? '—' }} cm / {{ p.weightKg ?? '—' }} kg</div></div>
+          <div class="info-item"><div class="label">City</div><div class="value">{{ p.city || '—' }}</div></div>
+          <div class="info-item" style="grid-column: 1/-1"><div class="label">Address</div><div class="value">{{ p.address || '—' }}</div></div>
+          <div class="info-item" style="grid-column: 1/-1"><div class="label">Emergency contact</div><div class="value">{{ p.emergencyContact.name || '—' }} <small class="text-muted" *ngIf="p.emergencyContact.relation">({{ p.emergencyContact.relation }}) · {{ p.emergencyContact.phone }}</small></div></div>
+        </div>
+      </div>
+      <div class="mn-card mn-card-body mb-4">
+        <h2 class="h6">Allergies</h2>
+        <div class="chip-list mb-3"><span class="chip" style="background:#fdecec;color:#b42318" *ngFor="let a of p.allergies"><i class="bi bi-exclamation-triangle"></i>{{ a }}</span><small class="text-muted" *ngIf="!p.allergies.length">No known allergies</small></div>
+        <h2 class="h6">Chronic conditions</h2>
+        <div class="chip-list"><span class="chip" *ngFor="let c of p.chronicConditions">{{ c }}</span><small class="text-muted" *ngIf="!p.chronicConditions.length">None recorded</small></div>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <div class="stat-mini"><b>{{ appts().length }}</b><small>Visits</small></div>
+        <div class="stat-mini"><b>{{ rxs().length }}</b><small>Prescriptions</small></div>
+        <div class="stat-mini" *ngIf="!isDoctor()"><b>{{ due() | inr }}</b><small>Outstanding</small></div>
+      </div>
+    </div>
+
+    <div class="col-xl-8">
+      <div class="mn-card mn-card-body">
+        <div class="tabs-line" role="tablist">
+          <button *ngFor="let x of tabs()" role="tab" [attr.aria-selected]="tab() === x.key" [class.on]="tab() === x.key" (click)="tab.set(x.key)">{{ x.label }}<span class="cnt">{{ x.n }}</span></button>
+        </div>
+
+        <div *ngIf="tab() === 'appointments'" class="table-responsive">
+          <table class="table table-mn" *ngIf="appts().length; else none">
+            <thead><tr><th>ID</th><th>Date</th><th>Doctor</th><th>Type</th><th>Status</th></tr></thead>
+            <tbody><tr *ngFor="let a of appts()"><td class="small text-muted">{{ a.code }}</td><td class="text-nowrap">{{ a.date | niceDate }} · {{ a.time | time12 }}</td><td>{{ h.doctorName(a.doctorId) }}<small class="d-block text-muted">{{ h.departmentName(a.departmentId) }}</small></td><td class="small">{{ a.type }}</td><td><app-status-badge [status]="a.status"></app-status-badge></td></tr></tbody>
+          </table>
+        </div>
+
+        <ul class="timeline" *ngIf="tab() === 'history'">
+          <li *ngFor="let r of records()"><span class="dot"><i class="bi bi-journal-medical"></i></span>
+            <div class="d-flex justify-content-between gap-2"><div><b>{{ r.diagnosis }}</b><small class="d-block text-muted">{{ r.visitDate | niceDate }} · {{ h.doctorName(r.doctorId) }}</small></div><button class="btn btn-light btn-sm" (click)="openRec.set(r)">Open</button></div>
+            <p class="small text-muted mb-0 mt-1">{{ r.treatment }}</p></li>
+          <app-empty-state *ngIf="!records().length" icon="journal" title="No medical records"></app-empty-state>
+        </ul>
+
+        <div *ngIf="tab() === 'prescriptions'">
+          <div class="d-flex justify-content-between align-items-center py-2 border-bottom" *ngFor="let r of rxs()">
+            <div><b>{{ r.diagnosis }}</b><small class="d-block text-muted">{{ r.code }} · {{ r.date | niceDate }} · {{ r.medicines.length }} medicine(s)</small></div>
+            <button class="btn btn-light btn-sm" (click)="openRx.set(r)">View</button>
+          </div>
+          <app-empty-state *ngIf="!rxs().length" icon="capsule" title="No prescriptions"></app-empty-state>
+        </div>
+
+        <div *ngIf="tab() === 'labs'" class="table-responsive">
+          <table class="table table-mn" *ngIf="labs().length; else none">
+            <thead><tr><th>Test</th><th>Date</th><th>Result</th><th>Status</th><th></th></tr></thead>
+            <tbody><tr *ngFor="let l of labs()"><td class="fw-600">{{ l.testName }}</td><td class="text-nowrap">{{ l.testDate | niceDate }}</td><td>{{ l.result }}</td><td><app-status-badge [status]="l.status"></app-status-badge></td><td><button class="btn btn-light btn-sm" (click)="openLab.set(l)">View</button></td></tr></tbody>
+          </table>
+        </div>
+
+        <div *ngIf="tab() === 'billing'" class="table-responsive">
+          <table class="table table-mn" *ngIf="invoices().length; else none">
+            <thead><tr><th>Invoice</th><th>Date</th><th class="text-end">Total</th><th class="text-end">Balance</th><th>Status</th><th></th></tr></thead>
+            <tbody><tr *ngFor="let i of invoices()"><td class="fw-600">{{ i.code }}</td><td>{{ i.date | niceDate }}</td><td class="text-end">{{ h.invoices.total(i) | inr }}</td><td class="text-end">{{ (i.status === 'Refunded' ? 0 : h.invoices.balance(i)) | inr }}</td><td><app-status-badge [status]="i.status"></app-status-badge></td><td><button class="btn btn-light btn-sm" (click)="openInv.set(i)">View</button></td></tr></tbody>
+          </table>
+        </div>
+
+        <ul class="timeline" *ngIf="tab() === 'timeline'">
+          <li *ngFor="let e of timeline()"><span class="dot"><i class="bi" [class]="'bi bi-' + e.icon"></i></span><b class="small d-block">{{ e.title }}</b><small class="text-muted">{{ e.date | niceDate }} · {{ e.text }}</small></li>
+        </ul>
+        <ng-template #none><app-empty-state icon="inbox" title="Nothing here yet"></app-empty-state></ng-template>
+      </div>
+    </div>
+  </div>
+
+  <app-patient-form [open]="editOpen()" [patient]="p" (closed)="editOpen.set(false)"></app-patient-form>
+  <app-modal [open]="!!openRec()" title="Medical record" size="lg" (close)="openRec.set(null)"><app-record-view *ngIf="openRec() as r" [rec]="r"></app-record-view></app-modal>
+  <app-modal [open]="!!openRx()" title="Prescription" size="lg" (close)="openRx.set(null)"><app-prescription-view *ngIf="openRx() as r" [rx]="r"></app-prescription-view></app-modal>
+  <app-modal [open]="!!openLab()" title="Lab report" size="lg" (close)="openLab.set(null)"><app-lab-view *ngIf="openLab() as l" [lab]="l"></app-lab-view></app-modal>
+  <app-modal [open]="!!openInv()" title="Invoice" size="lg" (close)="openInv.set(null)"><app-invoice-view *ngIf="openInv() as i" [inv]="i"></app-invoice-view></app-modal>
+</ng-container>
+<ng-template #nf><div class="mn-card"><app-empty-state icon="person-x" title="Patient not found" message="The record may have been deleted, or it isn't assigned to you."><a routerLink="/admin/patients" class="btn btn-primary btn-sm">Back to patients</a></app-empty-state></div></ng-template>

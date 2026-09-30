@@ -1,0 +1,8 @@
+<div class="d-flex align-items-end justify-content-between gap-3 mb-4 flex-wrap">
+  <div>
+    <span class="eyebrow" *ngIf="eyebrow">{{ eyebrow }}</span>
+    <h2 class="sec-title">{{ title }}</h2>
+    <p class="text-muted mb-0" *ngIf="subtitle">{{ subtitle }}</p>
+  </div>
+  <a *ngIf="link" [routerLink]="link" class="link-arrow">{{ linkText }} <i class="bi bi-arrow-right"></i></a>
+</div>

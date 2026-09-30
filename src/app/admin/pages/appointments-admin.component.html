@@ -1,0 +1,143 @@
+<app-page-header title="Appointments" [subtitle]="isDoctor() ? 'Your consultations' : 'Create, confirm and manage all hospital appointments'">
+  <button class="btn btn-light btn-sm" (click)="exportCsv()"><i class="bi bi-download me-1"></i>Export CSV</button>
+  <button *ngIf="canManage()" class="btn btn-primary btn-sm" (click)="openForm(null)"><i class="bi bi-plus-lg me-1"></i>New appointment</button>
+</app-page-header>
+
+<div class="tabs-line" role="tablist" aria-label="Status">
+  <button role="tab" [class.on]="!t.filter('status')" [attr.aria-selected]="!t.filter('status')" (click)="t.setFilter('status', '')">All<span class="cnt">{{ statusCount('') }}</span></button>
+  <button *ngFor="let s of statuses" role="tab" [class.on]="t.filter('status') === s" [attr.aria-selected]="t.filter('status') === s" (click)="t.setFilter('status', s)">{{ s }}<span class="cnt">{{ statusCount(s) }}</span></button>
+</div>
+
+<div class="mn-card">
+  <div class="mn-card-header">
+    <div class="toolbar w-100">
+      <div class="search"><i class="bi bi-search"></i><label class="visually-hidden" for="as">Search</label><input id="as" class="form-control" placeholder="ID, patient, doctor, reason" [ngModel]="t.search()" (ngModelChange)="t.setSearch($event)" /></div>
+      <select class="form-select" aria-label="When" [ngModel]="t.filter('when')" (ngModelChange)="t.setFilter('when', $event)"><option value="">Any time</option><option value="today">Today</option><option value="upcoming">Upcoming</option><option value="past">Past</option></select>
+      <select *ngIf="!isDoctor()" class="form-select" aria-label="Department" [ngModel]="t.filter('dep')" (ngModelChange)="t.setFilter('dep', $event)"><option value="">All departments</option><option *ngFor="let d of h.departments.items()" [value]="d.id">{{ d.name }}</option></select>
+      <select *ngIf="!isDoctor()" class="form-select" aria-label="Doctor" [ngModel]="t.filter('doc')" (ngModelChange)="t.setFilter('doc', $event)"><option value="">All doctors</option><option *ngFor="let d of h.doctors.items()" [value]="d.id">{{ d.name }}</option></select>
+      <select class="form-select" aria-label="Type" [ngModel]="t.filter('type')" (ngModelChange)="t.setFilter('type', $event)"><option value="">All types</option><option>New Consultation</option><option>Follow-up</option><option>Teleconsult</option><option>Procedure</option></select>
+      <input type="date" class="form-control" style="max-width: 160px" aria-label="From date" [ngModel]="t.filter('from')" (ngModelChange)="t.setFilter('from', $event)" />
+      <input type="date" class="form-control" style="max-width: 160px" aria-label="To date" [ngModel]="t.filter('to')" (ngModelChange)="t.setFilter('to', $event)" />
+      <button class="btn btn-link btn-sm" *ngIf="t.hasActiveFilters()" (click)="t.clear()">Clear</button>
+    </div>
+  </div>
+
+  <app-skeleton *ngIf="h.appointments.loading()" [rows]="8"></app-skeleton>
+  <ng-container *ngIf="!h.appointments.loading()">
+    <div class="table-responsive" *ngIf="t.total(); else empty">
+      <table class="table table-mn">
+        <thead><tr>
+          <th class="sortable" (click)="t.sortBy('code')" [attr.aria-sort]="t.ariaSort('code')">ID <i class="bi" [class]="t.sortIcon('code')"></i></th>
+          <th class="sortable" (click)="t.sortBy('patient')" [attr.aria-sort]="t.ariaSort('patient')">Patient <i class="bi" [class]="t.sortIcon('patient')"></i></th>
+          <th class="sortable" (click)="t.sortBy('doctor')" [attr.aria-sort]="t.ariaSort('doctor')">Doctor <i class="bi" [class]="t.sortIcon('doctor')"></i></th>
+          <th>Department</th>
+          <th class="sortable" (click)="t.sortBy('date')" [attr.aria-sort]="t.ariaSort('date')">Date & time <i class="bi" [class]="t.sortIcon('date')"></i></th>
+          <th>Type</th>
+          <th class="sortable" (click)="t.sortBy('status')" [attr.aria-sort]="t.ariaSort('status')">Status <i class="bi" [class]="t.sortIcon('status')"></i></th>
+          <th class="text-end">Actions</th>
+        </tr></thead>
+        <tbody>
+          <tr *ngFor="let a of t.pageRows()">
+            <td class="small fw-600"><a href="#" (click)="$event.preventDefault(); detail.set(a)">{{ a.code }}</a></td>
+            <td><a class="cell-user" [routerLink]="['/admin/patients', a.patientId]"><app-avatar [name]="h.patientName(a.patientId)" [size]="30"></app-avatar><span><b>{{ h.patientName(a.patientId) }}</b><small>{{ a.patientId }}</small></span></a></td>
+            <td class="small">{{ h.doctorName(a.doctorId) }}</td>
+            <td class="small">{{ h.departmentName(a.departmentId) }}</td>
+            <td class="text-nowrap"><span [class.fw-bold]="a.date === today">{{ a.date === today ? 'Today' : (a.date | niceDate) }}</span><small class="d-block text-muted">{{ a.time | time12 }}</small></td>
+            <td class="small">{{ a.type }}</td>
+            <td><app-status-badge [status]="a.status"></app-status-badge></td>
+            <td class="actions">
+              <button *ngIf="a.status === 'Pending' && (canManage() || isDoctor())" class="btn btn-icon btn-light text-primary" (click)="setStatus(a, 'Confirmed')" title="Confirm" aria-label="Confirm"><i class="bi bi-check2-circle"></i></button>
+              <button *ngIf="a.status === 'Confirmed'" class="btn btn-icon btn-light text-success" (click)="setStatus(a, 'Completed')" title="Mark completed" aria-label="Mark completed"><i class="bi bi-clipboard2-check"></i></button>
+              <button class="btn btn-icon btn-light" (click)="detail.set(a)" title="Details" aria-label="View details"><i class="bi bi-eye"></i></button>
+              <button *ngIf="canManage() && (a.status === 'Pending' || a.status === 'Confirmed')" class="btn btn-icon btn-light" (click)="openForm(a)" title="Edit" aria-label="Edit"><i class="bi bi-pencil"></i></button>
+              <button *ngIf="canManage() && (a.status === 'Pending' || a.status === 'Confirmed')" class="btn btn-icon btn-light text-danger" (click)="setStatus(a, 'Cancelled')" title="Cancel" aria-label="Cancel appointment"><i class="bi bi-x-circle"></i></button>
+              <button *ngIf="auth.role() === 'admin' && a.status === 'Cancelled'" class="btn btn-icon btn-light text-danger" (click)="remove(a)" title="Delete" aria-label="Delete"><i class="bi bi-trash"></i></button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <ng-template #empty><app-empty-state icon="calendar-x" title="No appointments match" message="Try clearing filters or searching for something else."><button class="btn btn-sm btn-primary" *ngIf="t.hasActiveFilters()" (click)="t.clear()">Clear filters</button></app-empty-state></ng-template>
+    <app-pagination [page]="t.page()" [pageSize]="t.pageSize()" [total]="t.total()" (pageChange)="t.page.set($event)"></app-pagination>
+  </ng-container>
+</div>
+
+<!-- ═══ Create / edit ═══ -->
+<app-modal [open]="formOpen()" [title]="editing() ? 'Edit appointment' : 'New appointment'" [subtitle]="editing()?.code ?? 'Book on behalf of a patient'" size="lg" (close)="formOpen.set(false)">
+  <form [formGroup]="form" id="apptForm" (ngSubmit)="save()" novalidate>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label required" for="ap-p">Patient</label>
+        <input class="form-control form-control-sm mb-1" placeholder="Filter patients by name / ID / phone" [ngModel]="patientQuery()" (ngModelChange)="patientQuery.set($event)" [ngModelOptions]="{ standalone: true }" aria-label="Filter patients" *ngIf="!editing()" />
+        <select id="ap-p" class="form-select" formControlName="patientId" [class.is-invalid]="bad('patientId')">
+          <option value="" disabled>Select patient</option>
+          <option *ngFor="let p of patientOptions()" [value]="p.id">{{ p.name }} · {{ p.id }}</option>
+          <option *ngIf="editing() && !patientOptions().length" [value]="form.controls.patientId.value">{{ h.patientName(form.controls.patientId.value) }}</option>
+        </select>
+        <small class="text-muted">Not registered? <a routerLink="/admin/patients">Add patient</a> first.</small>
+      </div>
+      <div class="col-md-6"><label class="form-label required" for="ap-d">Department</label>
+        <select id="ap-d" class="form-select" formControlName="departmentId" [class.is-invalid]="bad('departmentId')"><option value="" disabled>Select</option><option *ngFor="let d of h.departments.active()" [value]="d.id">{{ d.name }}</option></select></div>
+      <div class="col-md-6"><label class="form-label required" for="ap-doc">Doctor</label>
+        <select id="ap-doc" class="form-select" formControlName="doctorId" [class.is-invalid]="bad('doctorId')"><option value="" disabled>{{ formDoctors().length ? 'Select doctor' : 'Pick a department first' }}</option><option *ngFor="let d of formDoctors()" [value]="d.id">{{ d.name }} · {{ d.availableDays.join(' ') }}</option></select></div>
+      <div class="col-md-6"><label class="form-label required" for="ap-dt">Date</label><input id="ap-dt" type="date" class="form-control" formControlName="date" [min]="editing() ? '' : today" [class.is-invalid]="bad('date')" /></div>
+      <div class="col-12">
+        <span class="form-label d-block required">Time slot</span>
+        <div class="d-flex flex-wrap gap-2" *ngIf="formSlots().length; else noSlot" role="radiogroup" aria-label="Time slot">
+          <button type="button" *ngFor="let s of formSlots()" class="btn btn-sm" [class.btn-primary]="form.controls.time.value === s.time" [class.btn-outline-secondary]="form.controls.time.value !== s.time" [disabled]="!s.available" (click)="form.controls.time.setValue(s.time)">{{ s.label }}</button>
+        </div>
+        <ng-template #noSlot><small class="text-muted">{{ formVal().doctorId && formVal().date ? 'Doctor is not available on this day.' : 'Choose doctor and date to see slots.' }}</small></ng-template>
+        <div class="invalid-msg" *ngIf="bad('time')">Pick a time slot.</div>
+      </div>
+      <div class="col-md-4"><label class="form-label" for="ap-t">Type</label><select id="ap-t" class="form-select" formControlName="type"><option>New Consultation</option><option>Follow-up</option><option>Teleconsult</option><option>Procedure</option></select></div>
+      <div class="col-md-4"><label class="form-label" for="ap-s">Status</label><select id="ap-s" class="form-select" formControlName="status"><option *ngFor="let s of statuses">{{ s }}</option></select></div>
+      <div class="col-12"><label class="form-label required" for="ap-r">Reason for visit</label><input id="ap-r" class="form-control" formControlName="reason" [class.is-invalid]="bad('reason')" /></div>
+      <div class="col-12"><label class="form-label" for="ap-n">Internal notes</label><textarea id="ap-n" rows="2" class="form-control" formControlName="notes"></textarea></div>
+    </div>
+  </form>
+  <ng-container modal-footer>
+    <button class="btn btn-light" type="button" (click)="formOpen.set(false)">Cancel</button>
+    <button class="btn btn-primary" type="submit" form="apptForm" [disabled]="saving()"><span *ngIf="saving()" class="spinner-border spinner-border-sm me-2"></span>{{ editing() ? 'Save changes' : 'Create appointment' }}</button>
+  </ng-container>
+</app-modal>
+
+<!-- ═══ Details ═══ -->
+<app-modal [open]="!!detail()" title="Appointment details" [subtitle]="detail()?.code ?? ''" size="lg" (close)="detail.set(null)">
+  <ng-container *ngIf="detail() as a">
+    <div class="d-flex align-items-center gap-3 mb-4">
+      <app-avatar [name]="h.patientName(a.patientId)" [size]="48"></app-avatar>
+      <div class="flex-grow-1"><b class="d-block">{{ h.patientName(a.patientId) }}</b><small class="text-muted">{{ a.patientId }} · {{ h.patient(a.patientId)?.phone }}</small></div>
+      <app-status-badge [status]="a.status"></app-status-badge>
+    </div>
+    <div class="info-grid mb-3">
+      <div class="info-item"><div class="label">Doctor</div><div class="value">{{ h.doctorName(a.doctorId) }}</div></div>
+      <div class="info-item"><div class="label">Department</div><div class="value">{{ h.departmentName(a.departmentId) }}</div></div>
+      <div class="info-item"><div class="label">Date</div><div class="value">{{ a.date | niceDate: true }}</div></div>
+      <div class="info-item"><div class="label">Time</div><div class="value">{{ a.time | time12 }}</div></div>
+      <div class="info-item"><div class="label">Type</div><div class="value">{{ a.type }}</div></div>
+      <div class="info-item"><div class="label">Booked via</div><div class="value text-capitalize">{{ a.bookedBy }}</div></div>
+    </div>
+    <p class="small"><b>Reason:</b> {{ a.reason }}</p>
+    <p class="small" *ngIf="a.notes"><b>Notes:</b> {{ a.notes }}</p>
+
+    <h3 class="h6 mt-4 mb-2">Care workflow</h3>
+    <div class="flow">
+      <div class="step" [class.done]="a.status !== 'Pending'"><i class="bi bi-calendar-check"></i>Confirmed</div>
+      <div class="step" [class.done]="a.status === 'Completed'"><i class="bi bi-clipboard2-check"></i>Consulted</div>
+      <div class="step" [class.done]="!!related(a).record"><i class="bi bi-journal-medical"></i>Record</div>
+      <div class="step" [class.done]="!!related(a).rx"><i class="bi bi-capsule"></i>Prescription</div>
+      <div class="step" [class.done]="!!related(a).invoice"><i class="bi bi-receipt"></i>Invoice</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mt-3" *ngIf="a.status === 'Completed' && auth.hasRole('admin', 'doctor')">
+      <a *ngIf="!related(a).record" class="btn btn-soft btn-sm" routerLink="/admin/medical-records" [queryParams]="{ new: 1, appointment: a.id }"><i class="bi bi-journal-plus me-1"></i>Add medical record</a>
+      <a *ngIf="!related(a).rx" class="btn btn-soft btn-sm" routerLink="/admin/prescriptions" [queryParams]="{ new: 1, appointment: a.id }"><i class="bi bi-capsule me-1"></i>Write prescription</a>
+      <a class="btn btn-soft btn-sm" routerLink="/admin/lab-reports" [queryParams]="{ new: 1, appointment: a.id }"><i class="bi bi-clipboard2-plus me-1"></i>Order lab test</a>
+    </div>
+  </ng-container>
+  <ng-container modal-footer *ngIf="detail() as a">
+    <button *ngIf="a.status === 'Pending' && (canManage() || isDoctor())" class="btn btn-primary" (click)="setStatus(a, 'Confirmed')">Confirm</button>
+    <button *ngIf="a.status === 'Confirmed'" class="btn btn-success" (click)="setStatus(a, 'Completed')">Mark completed</button>
+    <button *ngIf="canManage() && (a.status === 'Pending' || a.status === 'Confirmed')" class="btn btn-outline-danger" (click)="setStatus(a, 'Cancelled')">Cancel</button>
+    <button class="btn btn-light" (click)="detail.set(null)">Close</button>
+  </ng-container>
+</app-modal>

@@ -1,0 +1,46 @@
+<app-page-header title="Settings" subtitle="Hospital profile, booking rules and demo data"></app-page-header>
+<div class="row g-4">
+  <div class="col-xl-8">
+    <form class="mn-card mb-4" [formGroup]="form" (ngSubmit)="save()">
+      <div class="mn-card-header"><h2>Hospital profile</h2></div>
+      <div class="mn-card-body row g-3">
+        <div class="col-md-6"><label class="form-label required" for="st-n">Hospital name</label><input id="st-n" class="form-control" formControlName="name" /></div>
+        <div class="col-md-6"><label class="form-label" for="st-e">Email</label><input id="st-e" class="form-control" formControlName="email" /></div>
+        <div class="col-md-6"><label class="form-label" for="st-p">Front desk phone</label><input id="st-p" class="form-control" formControlName="phone" /></div>
+        <div class="col-md-6"><label class="form-label" for="st-em">Emergency helpline</label><input id="st-em" class="form-control" formControlName="emergency" /></div>
+        <div class="col-12"><label class="form-label" for="st-a">Address</label><input id="st-a" class="form-control" formControlName="address" /></div>
+      </div>
+      <div class="mn-card-header border-top"><h2>Booking rules</h2></div>
+      <div class="mn-card-body row g-3">
+        <div class="col-md-4"><label class="form-label" for="st-w">Booking window (days)</label><input id="st-w" type="number" class="form-control" formControlName="window" /></div>
+        <div class="col-md-4"><label class="form-label" for="st-c">Free cancellation (hours before)</label><input id="st-c" type="number" class="form-control" formControlName="cancelHours" /></div>
+        <div class="col-md-4"><label class="form-label" for="st-t">Default GST (%)</label><input id="st-t" type="number" class="form-control" formControlName="tax" /></div>
+        <div class="col-12 d-flex flex-wrap gap-4">
+          <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="st-auto" formControlName="autoConfirm" /><label class="form-check-label" for="st-auto">Auto-confirm online bookings</label></div>
+          <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="st-sms" formControlName="sms" /><label class="form-check-label" for="st-sms">SMS reminders (24h before)</label></div>
+          <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="st-mail" formControlName="email2" /><label class="form-check-label" for="st-mail">Email lab reports automatically</label></div>
+        </div>
+      </div>
+      <div class="p-3 border-top text-end"><button class="btn btn-primary" [disabled]="!form.dirty">Save settings</button></div>
+    </form>
+  </div>
+  <div class="col-xl-4">
+    <div class="mn-card mn-card-body mb-4">
+      <h2 class="h6">Roles & permissions</h2>
+      <table class="table table-sm small mb-0">
+        <tbody><tr *ngFor="let r of perms"><td class="fw-600">{{ r.role }}</td><td class="text-muted">{{ r.access }}</td></tr></tbody>
+      </table>
+    </div>
+    <div class="mn-card mn-card-body border-danger-subtle">
+      <h2 class="h6 text-danger"><i class="bi bi-arrow-counterclockwise me-1"></i>Reset demo data</h2>
+      <ng-container *ngIf="!useApi; else apiReset">
+        <p class="small text-muted">All changes are saved in this browser. Reset restores the original patients, doctors, appointments and bills.</p>
+        <button class="btn btn-outline-danger btn-sm" (click)="reset()">Reset to seed data</button>
+      </ng-container>
+      <ng-template #apiReset>
+        <p class="small text-muted mb-2">Data is stored in MongoDB. To restore the demo data, run this in the <code>backend</code> folder:</p>
+        <code class="d-block bg-canvas rounded p-2 small">npm run seed</code>
+      </ng-template>
+    </div>
+  </div>
+</div>

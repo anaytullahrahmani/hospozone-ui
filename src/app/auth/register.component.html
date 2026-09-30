@@ -1,0 +1,57 @@
+<div class="auth">
+  <aside class="side">
+    <a routerLink="/" class="brand text-white"><span class="mark"><i class="bi bi-plus-lg"></i></span><span><b>{{ app.name }}</b></span></a>
+    <h2>One account for your whole care journey.</h2>
+    <p>Register once to book faster, receive reports online and keep your family's health history organised.</p>
+  </aside>
+  <main class="main" id="main">
+    <div class="box">
+      <h1 class="h3 mb-1">Create patient account</h1>
+      <p class="text-muted mb-4">Already registered? <a routerLink="/auth/login">Sign in</a></p>
+      <div class="alert alert-danger py-2 small" *ngIf="error()" role="alert">{{ error() }}</div>
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="mb-3">
+          <label class="form-label required" for="rn">Full name</label>
+          <input id="rn" class="form-control" formControlName="name" autocomplete="name" [class.is-invalid]="bad('name')" />
+          <div class="invalid-msg" *ngIf="bad('name')">Please enter your full name.</div>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label class="form-label required" for="rd">Date of birth</label>
+            <input id="rd" type="date" class="form-control" formControlName="dob" [max]="max" [class.is-invalid]="bad('dob')" />
+          </div>
+          <div class="col-6">
+            <label class="form-label required" for="rg">Gender</label>
+            <select id="rg" class="form-select" formControlName="gender" [class.is-invalid]="bad('gender')"><option value="" disabled>Select</option><option>Male</option><option>Female</option><option>Other</option></select>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label required" for="rp">Mobile number</label>
+          <input id="rp" class="form-control" formControlName="phone" inputmode="tel" [class.is-invalid]="bad('phone')" />
+          <div class="invalid-msg" *ngIf="bad('phone')">Enter a valid 10-digit mobile number.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label required" for="re">Email</label>
+          <input id="re" type="email" class="form-control" formControlName="email" autocomplete="email" [class.is-invalid]="bad('email')" />
+          <div class="invalid-msg" *ngIf="bad('email')">Enter a valid email.</div>
+        </div>
+        <div class="row g-3 mb-4">
+          <div class="col-6">
+            <label class="form-label required" for="rpw">Password</label>
+            <input id="rpw" type="password" class="form-control" formControlName="password" autocomplete="new-password" [class.is-invalid]="bad('password')" />
+            <div class="invalid-msg" *ngIf="bad('password')">Min 6 characters.</div>
+          </div>
+          <div class="col-6">
+            <label class="form-label required" for="rc">Confirm</label>
+            <input id="rc" type="password" class="form-control" formControlName="confirm" autocomplete="new-password" [class.is-invalid]="form.hasError('mismatch') && form.get('confirm')!.touched" />
+            <div class="invalid-msg" *ngIf="form.hasError('mismatch') && form.get('confirm')!.touched">Passwords don't match.</div>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-lg w-100" [disabled]="loading()">
+          <span *ngIf="loading()" class="spinner-border spinner-border-sm me-2"></span>Create account
+        </button>
+      </form>
+      <div class="text-center mt-4"><app-credit></app-credit></div>
+    </div>
+  </main>
+</div>

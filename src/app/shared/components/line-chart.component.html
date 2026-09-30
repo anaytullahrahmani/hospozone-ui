@@ -1,0 +1,31 @@
+<div class="chart" (mouseleave)="hover = null">
+  <div class="legend" *ngIf="series.length > 1">
+    <span *ngFor="let s of series"><i [style.background]="s.color"></i>{{ s.name }}</span>
+  </div>
+  <svg [attr.viewBox]="'0 0 ' + W + ' ' + height" role="img" [attr.aria-label]="ariaLabel" [style.height.px]="height">
+    <defs>
+      <linearGradient [attr.id]="gid" x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0%" [attr.stop-color]="series.length ? series[0].color : ''" stop-opacity="0.18" />
+        <stop offset="100%" [attr.stop-color]="series.length ? series[0].color : ''" stop-opacity="0" />
+      </linearGradient>
+    </defs>
+    <g *ngFor="let t of ticks">
+      <line [attr.x1]="PAD_L" [attr.x2]="W - 12" [attr.y1]="t.y" [attr.y2]="t.y" class="grid" />
+      <text [attr.x]="PAD_L - 8" [attr.y]="t.y + 4" text-anchor="end" class="axis">{{ t.label }}</text>
+    </g>
+    <path *ngIf="series.length === 1" [attr.d]="area(series[0].values)" [attr.fill]="'url(#' + gid + ')'" />
+    <path *ngFor="let s of series" [attr.d]="line(s.values)" fill="none" [attr.stroke]="s.color" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+    <line *ngIf="hover !== null" [attr.x1]="x(hover)" [attr.x2]="x(hover)" [attr.y1]="PAD_T" [attr.y2]="PAD_T + plotH" class="cross" />
+    <g *ngIf="hover !== null">
+      <circle *ngFor="let s of series" [attr.cx]="x(hover)" [attr.cy]="y(s.values[hover])" r="4.5" [attr.fill]="s.color" stroke="#fff" stroke-width="2" />
+    </g>
+    <g *ngFor="let l of labels; let i = index">
+      <rect [attr.x]="PAD_L + band * i" [attr.y]="PAD_T" [attr.width]="band" [attr.height]="plotH" fill="transparent" (mouseenter)="hover = i" />
+      <text [attr.x]="x(i)" [attr.y]="height - 8" text-anchor="middle" class="axis">{{ l }}</text>
+    </g>
+  </svg>
+  <div class="tip" *ngIf="hover !== null" [style.left.%]="tipLeft(hover)">
+    <div class="fw-semibold mb-1">{{ labels[hover] }}</div>
+    <div *ngFor="let s of series" class="d-flex align-items-center gap-2"><i [style.background]="s.color"></i>{{ s.name }}<b class="ms-auto ps-3">{{ fmt(s.values[hover]) }}</b></div>
+  </div>
+</div>

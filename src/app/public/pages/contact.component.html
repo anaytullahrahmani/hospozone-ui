@@ -1,0 +1,61 @@
+<section class="page-banner">
+  <div class="container position-relative">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb small mb-2"><li class="breadcrumb-item"><a routerLink="/">Home</a></li><li class="breadcrumb-item active">Contact</li></ol></nav>
+    <h1>Contact us</h1>
+    <p>We usually reply within one working day. For emergencies, call {{ info.emergency }}.</p>
+  </div>
+</section>
+<section class="section">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <div class="mn-card mn-card-body mb-4">
+          <h2 class="h6 mb-3">Reach us</h2>
+          <div class="ci"><i class="bi bi-geo-alt"></i><div><b>Address</b><span>{{ info.address }}</span></div></div>
+          <div class="ci"><i class="bi bi-telephone"></i><div><b>Front desk</b><a [href]="'tel:' + info.phone">{{ info.phone }}</a></div></div>
+          <div class="ci"><i class="bi bi-truck-front text-danger"></i><div><b>Ambulance</b><span>{{ info.ambulance }}</span></div></div>
+          <div class="ci"><i class="bi bi-envelope"></i><div><b>Email</b><a [href]="'mailto:' + info.email">{{ info.email }}</a></div></div>
+          <div class="ci mb-0"><i class="bi bi-clock"></i><div><b>Hours</b><span>{{ info.hours }}</span></div></div>
+        </div>
+        <div class="map-ph" role="img" aria-label="Map placeholder"><i class="bi bi-geo-alt-fill"></i><span>Sector 128, Noida Expressway</span></div>
+      </div>
+      <div class="col-lg-7">
+        <form class="mn-card mn-card-body" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <h2 class="h5 mb-1">Send us a message</h2>
+          <p class="small text-muted mb-4">Feedback, billing queries, medical records requests — we'll route it to the right team.</p>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label required" for="cn">Full name</label>
+              <input id="cn" class="form-control" formControlName="name" [class.is-invalid]="bad('name')" />
+              <div class="invalid-msg" *ngIf="bad('name')">Please enter your name.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label required" for="cp">Phone</label>
+              <input id="cp" class="form-control" formControlName="phone" inputmode="tel" [class.is-invalid]="bad('phone')" />
+              <div class="invalid-msg" *ngIf="bad('phone')">Enter a valid 10-digit mobile number.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label required" for="ce">Email</label>
+              <input id="ce" class="form-control" type="email" formControlName="email" [class.is-invalid]="bad('email')" />
+              <div class="invalid-msg" *ngIf="bad('email')">Enter a valid email address.</div>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label" for="ct">Topic</label>
+              <select id="ct" class="form-select" formControlName="topic">
+                <option>General enquiry</option><option>Billing & insurance</option><option>Medical records</option><option>Feedback</option><option>Careers</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label required" for="cm">Message</label>
+              <textarea id="cm" rows="5" class="form-control" formControlName="message" [class.is-invalid]="bad('message')"></textarea>
+              <div class="invalid-msg" *ngIf="bad('message')">Message should be at least 15 characters.</div>
+            </div>
+          </div>
+          <button class="btn btn-primary mt-4 px-4" [disabled]="sending()">
+            <span *ngIf="sending()" class="spinner-border spinner-border-sm me-2"></span>{{ sending() ? 'Sending…' : 'Send message' }}
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,122 @@
+<app-page-header [title]="isAdmin() ? 'Hospital dashboard' : 'My workspace'" [subtitle]="(today | niceDate: true) + ' · live overview'">
+  <a routerLink="/admin/appointments" class="btn btn-light btn-sm"><i class="bi bi-calendar2-week me-1"></i>Appointments</a>
+  <a *ngIf="isAdmin()" routerLink="/admin/reports" class="btn btn-primary btn-sm"><i class="bi bi-bar-chart-line me-1"></i>Reports</a>
+</app-page-header>
+
+<!-- KPI tiles -->
+<div class="row g-3 mb-4">
+  <ng-container *ngIf="isAdmin(); else doctorKpis">
+    <div class="col-6 col-md-4 col-xl-3"><app-stat-card label="Total revenue" [value]="(revenue() | inr: true)" [hint]="(outstanding() | inr) + ' outstanding'" icon="currency-rupee" [accent]="true"></app-stat-card></div>
+    <div class="col-6 col-md-4 col-xl-3"><app-stat-card label="Total patients" [value]="h.patients.items().length" [hint]="activePatients() + ' active'" icon="people" tone="teal"></app-stat-card></div>
+    <div class="col-6 col-md-4 col-xl-3"><app-stat-card label="Total doctors" [value]="h.doctors.items().length" icon="person-badge" tone="indigo"></app-stat-card></div>
+    <div class="col-6 col-md-4 col-xl-3"><app-stat-card label="Departments" [value]="h.departments.items().length" icon="buildings" tone="blue"></app-stat-card></div>
+  </ng-container>
+  <ng-template #doctorKpis>
+    <div class="col-6 col-md-4 col-xl-3"><app-stat-card label="My patients" [value]="h.myPatients().length" icon="people" [accent]="true"></app-stat-card></div>
+    <div class="col-6 col-md-4 col-xl-3"><app-stat-card label="Prescriptions written" [value]="h.myPrescriptions().length" icon="capsule" tone="indigo"></app-stat-card></div>
+    <div class="col-6 col-md-4 col-xl-3"><app-stat-card label="Lab reports" [value]="h.myLabs().length" icon="clipboard2-data" tone="blue"></app-stat-card></div>
+    <div class="col-6 col-md-4 col-xl-3"><app-stat-card label="Medical records" [value]="h.myRecords().length" icon="journal-medical" tone="teal"></app-stat-card></div>
+  </ng-template>
+  <div class="col-6 col-md-4 col-xl-3"><app-stat-card label="Today's appointments" [value]="todays().length" icon="calendar-day" tone="teal"></app-stat-card></div>
+  <div class="col-6 col-md-4 col-xl-3"><app-stat-card label="Pending" [value]="count('Pending')" hint="Awaiting confirmation" icon="hourglass-split" tone="amber"></app-stat-card></div>
+  <div class="col-6 col-md-4 col-xl-3"><app-stat-card label="Completed" [value]="count('Completed')" icon="check2-circle" tone="green"></app-stat-card></div>
+  <div class="col-6 col-md-4 col-xl-3"><app-stat-card label="Cancelled" [value]="count('Cancelled')" icon="x-circle" tone="red"></app-stat-card></div>
+</div>
+
+<!-- Charts row -->
+<div class="row g-4 mb-4">
+  <div class="col-xl-8">
+    <div class="mn-card h-100">
+      <div class="mn-card-header"><div><h2>Appointments by week</h2><small class="text-muted">Last 8 weeks and next 2 weeks</small></div></div>
+      <div class="mn-card-body"><app-bar-chart [labels]="apptChart().labels" [series]="apptChart().series" [height]="260" ariaLabel="Weekly appointments, completed vs scheduled"></app-bar-chart></div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="mn-card h-100">
+      <div class="mn-card-header"><h2>Appointment status</h2></div>
+      <div class="mn-card-body"><app-donut-chart [segments]="statusDonut()" centerLabel="Appointments" ariaLabel="Appointment status distribution"></app-donut-chart></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-xl-6" *ngIf="isAdmin()">
+    <div class="mn-card h-100">
+      <div class="mn-card-header"><div><h2>Revenue</h2><small class="text-muted">Net weekly collections (payments − refunds)</small></div><b>{{ revenue() | inr }}</b></div>
+      <div class="mn-card-body"><app-line-chart [labels]="revenueChart().labels" [series]="revenueChart().series" prefix="₹" [height]="230" ariaLabel="Weekly revenue"></app-line-chart></div>
+    </div>
+  </div>
+  <div [class.col-xl-6]="isAdmin()" [class.col-xl-12]="!isAdmin()">
+    <div class="mn-card h-100">
+      <div class="mn-card-header"><div><h2>Patient registrations</h2><small class="text-muted">New patients per month</small></div></div>
+      <div class="mn-card-body"><app-bar-chart [labels]="regChart().labels" [series]="regChart().series" [height]="230" ariaLabel="Monthly patient registrations"></app-bar-chart></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-xl-4">
+    <div class="mn-card h-100">
+      <div class="mn-card-header"><h2>Department statistics</h2><a *ngIf="isAdmin()" routerLink="/admin/departments" class="small">Manage</a></div>
+      <div class="mn-card-body">
+        <div class="dept-row" *ngFor="let d of deptStats()">
+          <div class="d-flex justify-content-between small mb-1"><span class="fw-600">{{ d.dep.name }}</span><span class="text-muted">{{ d.appts }} appts · {{ d.doctors }} dr</span></div>
+          <div class="bar-track"><div class="bar-fill" [style.width.%]="d.pct"></div></div>
+        </div>
+        <app-empty-state *ngIf="!deptStats().length" icon="buildings" title="No department activity"></app-empty-state>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-8">
+    <div class="mn-card h-100">
+      <div class="mn-card-header"><h2>Today's schedule</h2><span class="badge rounded-pill text-bg-light">{{ todays().length }} visits</span></div>
+      <div class="table-responsive" *ngIf="todays().length; else noToday">
+        <table class="table table-mn">
+          <thead><tr><th>Time</th><th>Patient</th><th *ngIf="isAdmin()">Doctor</th><th>Type</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+            <tr *ngFor="let a of todays()">
+              <td class="fw-600 text-nowrap">{{ a.time | time12 }}</td>
+              <td><a [routerLink]="['/admin/patients', a.patientId]" class="fw-600">{{ h.patientName(a.patientId) }}</a><small class="d-block text-muted">{{ a.reason }}</small></td>
+              <td *ngIf="isAdmin()">{{ h.doctorName(a.doctorId) }}</td>
+              <td class="small">{{ a.type }}</td>
+              <td><app-status-badge [status]="a.status"></app-status-badge></td>
+              <td class="text-end"><button *ngIf="a.status === 'Pending'" class="btn btn-sm btn-soft" (click)="confirm(a.id)">Confirm</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ng-template #noToday><app-empty-state icon="calendar-check" title="No appointments today"></app-empty-state></ng-template>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-4">
+    <div class="mn-card h-100">
+      <div class="mn-card-header"><h2>Recent appointments</h2><a routerLink="/admin/appointments" class="small">All</a></div>
+      <ul class="mini">
+        <li *ngFor="let a of recent()"><app-avatar [name]="h.patientName(a.patientId)" [size]="34"></app-avatar>
+          <span><b>{{ h.patientName(a.patientId) }}</b><small>{{ a.code }} · {{ a.date | niceDate }}</small></span><app-status-badge [status]="a.status"></app-status-badge></li>
+      </ul>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="mn-card h-100">
+      <div class="mn-card-header"><h2>Upcoming appointments</h2></div>
+      <ul class="mini">
+        <li *ngFor="let a of upcoming()"><i class="bi bi-calendar-event"></i>
+          <span><b>{{ h.patientName(a.patientId) }}</b><small>{{ a.date | niceDate }} · {{ a.time | time12 }} · {{ h.doctorName(a.doctorId) }}</small></span><app-status-badge [status]="a.status"></app-status-badge></li>
+        <li *ngIf="!upcoming().length" class="text-muted small">Nothing scheduled.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="mn-card h-100">
+      <div class="mn-card-header"><h2>{{ isAdmin() ? 'Recent patients' : 'My patients' }}</h2><a routerLink="/admin/patients" class="small">All</a></div>
+      <ul class="mini">
+        <li *ngFor="let p of recentPatients()"><app-avatar [name]="p.name" [size]="34"></app-avatar>
+          <span><a [routerLink]="['/admin/patients', p.id]"><b>{{ p.name }}</b></a><small>{{ p.id }} · {{ h.age(p) }} yrs · {{ p.bloodGroup }}</small></span><small class="text-muted">{{ p.createdAt | niceDate }}</small></li>
+      </ul>
+    </div>
+  </div>
+</div>

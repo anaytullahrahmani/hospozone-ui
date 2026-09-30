@@ -1,0 +1,74 @@
+<app-page-header title="Lab reports" subtitle="Order tests, enter results and release reports to patients">
+  <button class="btn btn-primary btn-sm" (click)="openForm(null)"><i class="bi bi-clipboard2-plus me-1"></i>Order test</button>
+</app-page-header>
+
+<div class="tabs-line" role="tablist">
+  <button role="tab" [class.on]="!t.filter('status')" (click)="t.setFilter('status', '')">All<span class="cnt">{{ cnt('') }}</span></button>
+  <button *ngFor="let s of statuses" role="tab" [class.on]="t.filter('status') === s" (click)="t.setFilter('status', s)">{{ s }}<span class="cnt">{{ cnt(s) }}</span></button>
+</div>
+
+<div class="mn-card">
+  <div class="mn-card-header">
+    <div class="toolbar w-100">
+      <div class="search"><i class="bi bi-search"></i><label class="visually-hidden" for="ls">Search</label><input id="ls" class="form-control" placeholder="Report ID, patient, test" [ngModel]="t.search()" (ngModelChange)="t.setSearch($event)" /></div>
+      <select class="form-select" aria-label="Department" [ngModel]="t.filter('dep')" (ngModelChange)="t.setFilter('dep', $event)"><option value="">All departments</option><option *ngFor="let d of h.departments.items()" [value]="d.id">{{ d.name }}</option></select>
+    </div>
+  </div>
+  <div class="table-responsive" *ngIf="t.total(); else empty">
+    <table class="table table-mn">
+      <thead><tr>
+        <th>Report</th><th>Patient</th><th>Doctor</th><th>Test</th><th>Department</th>
+        <th class="sortable" (click)="t.sortBy('testDate')" [attr.aria-sort]="t.ariaSort('testDate')">Date <i class="bi" [class]="t.sortIcon('testDate')"></i></th>
+        <th>Result</th><th>Range</th><th>Status</th><th class="text-end">Actions</th>
+      </tr></thead>
+      <tbody>
+        <tr *ngFor="let l of t.pageRows()">
+          <td class="small fw-600">{{ l.code }}</td>
+          <td class="fw-600">{{ h.patientName(l.patientId) }}</td>
+          <td class="small">{{ h.doctorName(l.doctorId) }}</td>
+          <td class="small">{{ l.testName }}</td>
+          <td class="small">{{ h.departmentName(l.departmentId) }}</td>
+          <td class="small text-nowrap">{{ l.testDate | niceDate }}</td>
+          <td class="small" [class.text-danger]="l.flag === 'High'" [class.text-warning]="l.flag === 'Low'">{{ l.result }}</td>
+          <td class="small text-muted">{{ l.referenceRange }}</td>
+          <td><app-status-badge [status]="l.status"></app-status-badge></td>
+          <td class="actions">
+            <button *ngIf="l.status === 'Pending'" class="btn btn-icon btn-light text-primary" (click)="advance(l, 'Processing')" title="Start processing" aria-label="Start processing"><i class="bi bi-play-circle"></i></button>
+            <button *ngIf="l.status !== 'Completed'" class="btn btn-icon btn-light text-success" (click)="openForm(l, true)" title="Enter result" aria-label="Enter result"><i class="bi bi-clipboard2-check"></i></button>
+            <button class="btn btn-icon btn-light" (click)="view.set(l)" aria-label="View"><i class="bi bi-eye"></i></button>
+            <button class="btn btn-icon btn-light" (click)="openForm(l)" aria-label="Edit"><i class="bi bi-pencil"></i></button>
+            <button class="btn btn-icon btn-light text-danger" (click)="remove(l)" aria-label="Delete"><i class="bi bi-trash"></i></button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <ng-template #empty><app-empty-state icon="clipboard2" title="No lab reports found"></app-empty-state></ng-template>
+  <app-pagination [page]="t.page()" [pageSize]="t.pageSize()" [total]="t.total()" (pageChange)="t.page.set($event)"></app-pagination>
+</div>
+
+<app-modal [open]="!!view()" title="Lab report" size="lg" (close)="view.set(null)"><app-lab-view *ngIf="view() as l" [lab]="l"></app-lab-view></app-modal>
+
+<app-modal [open]="formOpen()" [title]="resultMode() ? 'Enter result' : editing() ? 'Edit lab report' : 'Order lab test'" [subtitle]="editing()?.code ?? ''" size="lg" (close)="formOpen.set(false)">
+  <form [formGroup]="form" id="labForm" (ngSubmit)="save()" novalidate>
+    <div class="row g-3">
+      <ng-container *ngIf="!resultMode()">
+        <div class="col-md-6"><label class="form-label required" for="lb-p">Patient</label><select id="lb-p" class="form-select" formControlName="patientId" [class.is-invalid]="bad('patientId')"><option value="" disabled>Select</option><option *ngFor="let p of ctx.patientOptions()" [value]="p.id">{{ p.name }} · {{ p.id }}</option></select></div>
+        <div class="col-md-6"><label class="form-label required" for="lb-d">Referring doctor</label><select id="lb-d" class="form-select" formControlName="doctorId" [class.is-invalid]="bad('doctorId')"><option value="" disabled>Select</option><option *ngFor="let d of ctx.doctorOptions()" [value]="d.id">{{ d.name }}</option></select></div>
+        <div class="col-md-6"><label class="form-label required" for="lb-t">Test</label><input id="lb-t" class="form-control" formControlName="testName" list="tests" (change)="pickTest()" [class.is-invalid]="bad('testName')" /><datalist id="tests"><option *ngFor="let x of tests" [value]="x.name"></option></datalist></div>
+        <div class="col-6 col-md-3"><label class="form-label required" for="lb-dt">Test date</label><input id="lb-dt" type="date" class="form-control" formControlName="testDate" /></div>
+        <div class="col-6 col-md-3"><label class="form-label required" for="lb-c">Charge (₹)</label><input id="lb-c" type="number" class="form-control" formControlName="charge" /></div>
+        <div class="col-12"><label class="form-label required" for="lb-r">Reference range</label><input id="lb-r" class="form-control" formControlName="referenceRange" [class.is-invalid]="bad('referenceRange')" /></div>
+      </ng-container>
+      <div class="col-12" *ngIf="resultMode()"><div class="bg-canvas rounded p-3 small"><b>{{ form.controls.testName.value }}</b> for {{ h.patientName(form.controls.patientId.value) }} · Ref: {{ form.controls.referenceRange.value }}</div></div>
+      <div class="col-md-6"><label class="form-label" for="lb-res">Result</label><input id="lb-res" class="form-control" formControlName="result" placeholder="e.g. 8.9 %" /></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="lb-f">Flag</label><select id="lb-f" class="form-select" formControlName="flag"><option value="">—</option><option>Normal</option><option>High</option><option>Low</option></select></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="lb-s">Status</label><select id="lb-s" class="form-select" formControlName="status"><option *ngFor="let s of statuses">{{ s }}</option></select></div>
+      <div class="col-12" *ngIf="form.controls.status.value === 'Completed'"><small class="text-success"><i class="bi bi-bell me-1"></i>Saving as Completed releases the report and notifies the patient and doctor.</small></div>
+    </div>
+  </form>
+  <ng-container modal-footer>
+    <button class="btn btn-light" type="button" (click)="formOpen.set(false)">Cancel</button>
+    <button class="btn btn-primary" type="submit" form="labForm" [disabled]="saving()"><span *ngIf="saving()" class="spinner-border spinner-border-sm me-2"></span>Save</button>
+  </ng-container>
+</app-modal>

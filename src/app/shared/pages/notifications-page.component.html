@@ -1,0 +1,24 @@
+<app-page-header title="Notifications" [subtitle]="n.unreadCount() + ' unread of ' + n.mine().length">
+  <button class="btn btn-light btn-sm" (click)="n.markAllRead()" [disabled]="!n.unreadCount()"><i class="bi bi-check2-all me-1"></i>Mark all as read</button>
+</app-page-header>
+<div class="mn-card">
+  <div class="mn-card-header">
+    <div class="btn-group btn-group-sm" role="group" aria-label="Filter">
+      <button class="btn" *ngFor="let f of filters" [class.btn-primary]="filter() === f.key" [class.btn-light]="filter() !== f.key" (click)="filter.set(f.key)">{{ f.label }}</button>
+    </div>
+  </div>
+  <ul class="list-unstyled mb-0" *ngIf="list().length; else empty">
+    <li *ngFor="let x of list()" class="nrow" [class.unread]="!n.isRead(x)">
+      <span class="ni"><i class="bi" [class]="'bi bi-' + icon(x.type)"></i></span>
+      <div class="flex-grow-1">
+        <div class="d-flex justify-content-between gap-2"><b>{{ x.title }}</b><small class="text-muted text-nowrap">{{ x.createdAt | timeAgo }}</small></div>
+        <p class="small text-muted mb-1">{{ x.message }}</p>
+        <div class="d-flex gap-3 small">
+          <a href="#" *ngIf="x.link" (click)="$event.preventDefault(); open(x.id, x.link)">View</a>
+          <a href="#" *ngIf="!n.isRead(x)" (click)="$event.preventDefault(); n.markRead(x.id)">Mark as read</a>
+        </div>
+      </div>
+    </li>
+  </ul>
+  <ng-template #empty><app-empty-state icon="bell-slash" title="No notifications" message="You're all caught up."></app-empty-state></ng-template>
+</div>

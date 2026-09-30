@@ -1,0 +1,28 @@
+:host { display: block; }
+.chart { position: relative; }
+svg { width: 100%; display: block; overflow: visible; }
+.grid { stroke: #eef1f5; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.axis { fill: #667085; font-size: 11px; font-family: inherit; }
+.hit { fill: transparent; }
+.hit.on { fill: rgba(16, 24, 40, 0.035); }
+.cross { stroke: #98a2b3; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.8rem; color: #475467; margin-bottom: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i, .tip i, .d-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex-shrink: 0; }
+.tip {
+  position: absolute; top: 28px; transform: translateX(-50%); background: #101828; color: #fff; font-size: 0.78rem;
+  padding: 8px 10px; border-radius: 8px; pointer-events: none; min-width: 140px; box-shadow: 0 8px 24px rgba(16, 24, 40, 0.24); z-index: 5;
+  white-space: nowrap;
+}
+.donut-wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; justify-content: center; }
+.donut { width: 160px; height: 160px; flex-shrink: 0; }
+.donut circle { transition: opacity 0.15s; cursor: default; }
+.donut circle.dim { opacity: 0.3; }
+.d-total { font-size: 20px; font-weight: 800; fill: #101828; }
+.d-lbl { font-size: 8px; fill: #667085; }
+.d-legend { list-style: none; padding: 0; margin: 0; flex: 1 1 160px; min-width: 160px; font-size: 0.85rem; }
+.d-legend li { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px dashed #eef1f5; }
+.d-legend li:last-child { border-bottom: 0; }
+.d-legend span { flex: 1; color: #475467; }
+.d-legend b { color: #101828; }
+.d-legend small { width: 36px; text-align: right; }

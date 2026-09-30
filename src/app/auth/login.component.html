@@ -1,0 +1,56 @@
+<div class="auth">
+  <aside class="side" [class.staff]="isStaff">
+    <a routerLink="/" class="brand text-white"><span class="mark"><i class="bi bi-plus-lg"></i></span><span><b>{{ app.name }}</b></span></a>
+    <h2>{{ isStaff ? 'Hospital operations, in one console.' : 'Your health records, always with you.' }}</h2>
+    <p>{{ isStaff ? 'Role-based access for administrators, doctors and front-desk teams.' : 'Appointments, prescriptions, lab reports and bills — in a single secure portal.' }}</p>
+    <div class="feat" *ngFor="let f of feats"><i class="bi" [class]="'bi bi-' + f.icon"></i><span><b class="d-block">{{ f.t }}</b><small class="opacity-75">{{ f.d }}</small></span></div>
+    <div class="mt-auto pt-5 small opacity-75"><i class="bi bi-shield-lock me-1"></i>256-bit encrypted · Sessions expire on logout</div>
+  </aside>
+
+  <main class="main" id="main">
+    <div class="box">
+      <a routerLink="/" class="brand dark mb-4 d-lg-none"><span class="mark"><i class="bi bi-plus-lg"></i></span><span><b>{{ app.name }}</b></span></a>
+      <div class="switch" role="tablist" aria-label="Choose portal">
+        <a routerLink="/auth/login" [class.on]="!isStaff" role="tab" [attr.aria-selected]="!isStaff">Patient</a>
+        <a routerLink="/auth/staff-login" [class.on]="isStaff" role="tab" [attr.aria-selected]="isStaff">Admin / Staff</a>
+      </div>
+      <h1 class="h3 mb-1">{{ isStaff ? 'Staff sign in' : 'Welcome back' }}</h1>
+      <p class="text-muted mb-4">{{ isStaff ? 'Admins, doctors and receptionists sign in here.' : 'Sign in to your patient portal.' }}</p>
+
+      <div class="alert alert-danger py-2 small d-flex gap-2" *ngIf="error()" role="alert"><i class="bi bi-exclamation-circle"></i>{{ error() }}</div>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="mb-3">
+          <label class="form-label" for="le">Email address</label>
+          <input id="le" type="email" class="form-control form-control-lg" formControlName="email" autocomplete="username" [class.is-invalid]="bad('email')" />
+          <div class="invalid-msg" *ngIf="bad('email')">Enter a valid email.</div>
+        </div>
+        <div class="mb-2">
+          <label class="form-label" for="lp">Password</label>
+          <div class="pw">
+            <input id="lp" [type]="showPw() ? 'text' : 'password'" class="form-control form-control-lg" formControlName="password" autocomplete="current-password" [class.is-invalid]="bad('password')" />
+            <button type="button" (click)="showPw.set(!showPw())" [attr.aria-label]="showPw() ? 'Hide password' : 'Show password'"><i class="bi" [class]="showPw() ? 'bi bi-eye-slash' : 'bi bi-eye'"></i></button>
+          </div>
+          <div class="invalid-msg" *ngIf="bad('password')">Password is required.</div>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-4 small">
+          <div class="form-check"><input class="form-check-input" type="checkbox" id="rem" checked /><label class="form-check-label" for="rem">Remember me</label></div>
+          <a href="#" (click)="$event.preventDefault(); forgot()">Forgot password?</a>
+        </div>
+        <button class="btn btn-primary btn-lg w-100" [disabled]="loading()">
+          <span *ngIf="loading()" class="spinner-border spinner-border-sm me-2"></span>{{ loading() ? 'Signing in…' : 'Sign in' }}
+        </button>
+      </form>
+
+      <p class="small text-muted text-center mt-3" *ngIf="!isStaff">New to {{ app.name }}? <a routerLink="/auth/register">Create an account</a></p>
+
+      <div class="demo">
+        <b><i class="bi bi-info-circle me-1"></i>Demo accounts</b> — click to fill
+        <button type="button" *ngFor="let d of demos" (click)="fill(d.email, d.password)">
+          <span><b class="d-block">{{ d.label }}</b><code>{{ d.email }}</code></span><code>{{ d.password }}</code>
+        </button>
+      </div>
+      <div class="text-center mt-4"><app-credit></app-credit></div>
+    </div>
+  </main>
+</div>

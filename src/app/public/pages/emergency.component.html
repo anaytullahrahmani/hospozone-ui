@@ -1,0 +1,41 @@
+<section class="em-hero">
+  <div class="container">
+    <span class="tag"><i class="bi bi-circle-fill"></i> Open 24 hours · 365 days</span>
+    <h1>Emergency & Trauma Care</h1>
+    <p>If someone is unconscious, not breathing, bleeding heavily or has sudden chest pain or weakness on one side — call now.</p>
+    <div class="d-flex flex-wrap gap-3 mt-4">
+      <a [href]="'tel:' + info.emergency" class="big-call"><i class="bi bi-telephone-fill"></i><span><small>Emergency helpline</small>{{ info.emergency }}</span></a>
+      <a href="tel:108" class="big-call alt"><i class="bi bi-truck-front-fill"></i><span><small>Ambulance</small>{{ info.ambulance }}</span></a>
+    </div>
+  </div>
+</section>
+<section class="section">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-lg-7">
+        <h2 class="h4 mb-3">Recognise an emergency</h2>
+        <div class="row g-3">
+          <div class="col-sm-6" *ngFor="let s of signs">
+            <div class="mn-card p-3 h-100 d-flex gap-3"><i class="bi fs-4 text-danger" [class]="'bi bi-' + s.icon + ' fs-4 text-danger'"></i><div><b class="d-block">{{ s.title }}</b><small class="text-muted">{{ s.text }}</small></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="mn-card mn-card-body mb-4">
+          <h2 class="h6 mb-3">When you arrive</h2>
+          <ol class="small ps-3 mb-0 d-grid gap-2">
+            <li>Use the dedicated Emergency Wing entrance (Gate 2) — open 24×7.</li>
+            <li>A triage nurse assesses you within minutes, by urgency, not arrival time.</li>
+            <li>Bring ID, current medicines and any previous reports if possible.</li>
+            <li>Insurance and billing can be done by a family member later.</li>
+          </ol>
+        </div>
+        <div class="mn-card mn-card-body">
+          <h2 class="h6">Emergency capabilities</h2>
+          <ul class="small mb-0 ps-3"><li>Primary angioplasty (heart attack) 24×7</li><li>Stroke thrombolysis within golden hour</li><li>Trauma & orthopaedic surgery</li><li>Paediatric emergency & NICU transfer</li><li>Poison & snake-bite management</li></ul>
+          <a routerLink="/departments/emergency" class="link-arrow small mt-3">Emergency department <i class="bi bi-arrow-right"></i></a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,52 @@
+<app-page-header title="My appointments" subtitle="Track, reschedule-by-rebooking or cancel your visits">
+  <a routerLink="/book-appointment" class="btn btn-primary btn-sm"><i class="bi bi-calendar-plus me-1"></i>Book new</a>
+</app-page-header>
+
+<div class="tabs-pill mb-3" role="tablist">
+  <button *ngFor="let t of tabs" role="tab" [attr.aria-selected]="tab() === t.key" [class.on]="tab() === t.key" (click)="tab.set(t.key)">{{ t.label }}<span class="cnt">{{ count(t.key) }}</span></button>
+</div>
+
+<div class="mn-card">
+  <app-skeleton *ngIf="h.appointments.loading()" [rows]="4"></app-skeleton>
+  <ng-container *ngIf="!h.appointments.loading()">
+    <div *ngFor="let a of list()" class="appt-card">
+      <div class="date-box"><small>{{ mon(a.date) }}</small><b>{{ dd(a.date) }}</b><small>{{ a.time | time12 }}</small></div>
+      <div class="d-flex gap-3 align-items-center flex-grow-1" style="min-width: 220px">
+        <app-avatar [src]="h.doctor(a.doctorId)?.photo" [name]="h.doctorName(a.doctorId)" [size]="44"></app-avatar>
+        <div><b class="d-block">{{ h.doctorName(a.doctorId) }}</b><small class="text-muted">{{ h.departmentName(a.departmentId) }} · {{ a.type }} · {{ a.code }}</small></div>
+      </div>
+      <app-status-badge [status]="a.status"></app-status-badge>
+      <div class="d-flex gap-2">
+        <button class="btn btn-light btn-sm" (click)="sel.set(a)">Details</button>
+        <button class="btn btn-outline-danger btn-sm" *ngIf="canCancel(a)" (click)="cancel(a)">Cancel</button>
+      </div>
+    </div>
+    <app-empty-state *ngIf="!list().length" icon="calendar-x" title="No appointments here" message="Appointments you book will show up in this list.">
+      <a routerLink="/book-appointment" class="btn btn-primary btn-sm">Book appointment</a>
+    </app-empty-state>
+  </ng-container>
+</div>
+
+<app-modal [open]="!!sel()" title="Appointment details" [subtitle]="sel()?.code ?? ''" size="lg" (close)="sel.set(null)">
+  <ng-container *ngIf="sel() as a">
+    <div class="info-grid mb-4">
+      <div class="info-item"><div class="label">Doctor</div><div class="value">{{ h.doctorName(a.doctorId) }}</div></div>
+      <div class="info-item"><div class="label">Department</div><div class="value">{{ h.departmentName(a.departmentId) }}</div></div>
+      <div class="info-item"><div class="label">Date & time</div><div class="value">{{ a.date | niceDate: true }}, {{ a.time | time12 }}</div></div>
+      <div class="info-item"><div class="label">Location</div><div class="value">{{ h.department(a.departmentId)?.floor }} · {{ h.doctor(a.doctorId)?.room }}</div></div>
+      <div class="info-item"><div class="label">Type</div><div class="value">{{ a.type }}</div></div>
+      <div class="info-item"><div class="label">Status</div><div class="value"><app-status-badge [status]="a.status"></app-status-badge></div></div>
+    </div>
+    <p class="small"><b>Reason for visit:</b> {{ a.reason }}</p>
+    <ng-container *ngIf="recordFor(a) as r">
+      <hr /><h3 class="h6">Visit summary</h3><app-record-view [rec]="r"></app-record-view>
+    </ng-container>
+    <ng-container *ngIf="rxFor(a) as rx">
+      <hr /><h3 class="h6">Prescription</h3><app-prescription-view [rx]="rx"></app-prescription-view>
+    </ng-container>
+  </ng-container>
+  <ng-container modal-footer>
+    <button class="btn btn-outline-danger" *ngIf="sel() && canCancel(sel()!)" (click)="cancel(sel()!)">Cancel appointment</button>
+    <button class="btn btn-light" (click)="sel.set(null)">Close</button>
+  </ng-container>
+</app-modal>

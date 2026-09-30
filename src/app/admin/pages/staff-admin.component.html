@@ -1,0 +1,66 @@
+<app-page-header title="Staff" subtitle="Receptionists, nurses, lab technicians, pharmacists and support staff">
+  <button class="btn btn-primary btn-sm" (click)="openForm(null)"><i class="bi bi-person-plus me-1"></i>Add staff</button>
+</app-page-header>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2" *ngFor="let r of roles">
+    <button class="mn-card p-3 w-100 text-start border-0" [class.bg-primary-soft]="t.filter('role') === r" (click)="t.setFilter('role', t.filter('role') === r ? '' : r)">
+      <b class="d-block fs-5">{{ countRole(r) }}</b><small class="text-muted">{{ r }}s</small>
+    </button>
+  </div>
+</div>
+
+<div class="mn-card">
+  <div class="mn-card-header"><div class="toolbar w-100">
+    <div class="search"><i class="bi bi-search"></i><label class="visually-hidden" for="ss">Search</label><input id="ss" class="form-control" placeholder="Name, email, phone" [ngModel]="t.search()" (ngModelChange)="t.setSearch($event)" /></div>
+    <select class="form-select" aria-label="Role" [ngModel]="t.filter('role')" (ngModelChange)="t.setFilter('role', $event)"><option value="">All roles</option><option *ngFor="let r of roles">{{ r }}</option></select>
+    <select class="form-select" aria-label="Department" [ngModel]="t.filter('dep')" (ngModelChange)="t.setFilter('dep', $event)"><option value="">All departments</option><option *ngFor="let d of h.departments.items()" [value]="d.id">{{ d.name }}</option></select>
+    <select class="form-select" aria-label="Status" [ngModel]="t.filter('status')" (ngModelChange)="t.setFilter('status', $event)"><option value="">All statuses</option><option>Active</option><option>Inactive</option></select>
+  </div></div>
+  <div class="table-responsive" *ngIf="t.total(); else empty">
+    <table class="table table-mn">
+      <thead><tr>
+        <th class="sortable" (click)="t.sortBy('name')" [attr.aria-sort]="t.ariaSort('name')">Staff <i class="bi" [class]="t.sortIcon('name')"></i></th>
+        <th>Role</th><th>Department</th><th>Shift</th><th>Phone</th>
+        <th class="sortable" (click)="t.sortBy('joinedOn')" [attr.aria-sort]="t.ariaSort('joinedOn')">Joined <i class="bi" [class]="t.sortIcon('joinedOn')"></i></th>
+        <th>Status</th><th class="text-end">Actions</th>
+      </tr></thead>
+      <tbody>
+        <tr *ngFor="let s of t.pageRows()" [class.row-inactive]="s.status === 'Inactive'">
+          <td><div class="cell-user"><app-avatar [name]="s.name" [size]="34"></app-avatar><span><b>{{ s.name }}</b><small>{{ s.id }} · {{ s.email }}</small></span></div></td>
+          <td><span class="badge text-bg-light">{{ s.role }}</span></td>
+          <td class="small">{{ s.departmentId ? h.departmentName(s.departmentId) : 'Hospital-wide' }}</td>
+          <td class="small">{{ s.shift }}</td>
+          <td class="small text-nowrap">{{ s.phone }}</td>
+          <td class="small text-nowrap">{{ s.joinedOn | niceDate }}</td>
+          <td><app-status-badge [status]="s.status"></app-status-badge></td>
+          <td class="actions">
+            <button class="btn btn-icon btn-light" (click)="openForm(s)" aria-label="Edit"><i class="bi bi-pencil"></i></button>
+            <button class="btn btn-icon btn-light" (click)="toggle(s)" [attr.aria-label]="s.status === 'Active' ? 'Deactivate' : 'Activate'" [title]="s.status === 'Active' ? 'Deactivate' : 'Activate'"><i class="bi" [class]="s.status === 'Active' ? 'bi bi-toggle-on text-success' : 'bi bi-toggle-off'"></i></button>
+            <button class="btn btn-icon btn-light text-danger" (click)="remove(s)" aria-label="Delete"><i class="bi bi-trash"></i></button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <ng-template #empty><app-empty-state icon="person-vcard" title="No staff found"></app-empty-state></ng-template>
+  <app-pagination [page]="t.page()" [pageSize]="t.pageSize()" [total]="t.total()" (pageChange)="t.page.set($event)"></app-pagination>
+</div>
+
+<app-modal [open]="formOpen()" [title]="editing() ? 'Edit staff member' : 'Add staff member'" (close)="formOpen.set(false)">
+  <form [formGroup]="form" id="stfForm" (ngSubmit)="save()" novalidate>
+    <div class="row g-3">
+      <div class="col-12"><label class="form-label required" for="s-n">Full name</label><input id="s-n" class="form-control" formControlName="name" [class.is-invalid]="bad('name')" /></div>
+      <div class="col-md-6"><label class="form-label required" for="s-r">Role</label><select id="s-r" class="form-select" formControlName="role"><option *ngFor="let r of roles">{{ r }}</option></select></div>
+      <div class="col-md-6"><label class="form-label" for="s-d">Department</label><select id="s-d" class="form-select" formControlName="departmentId"><option value="">Hospital-wide</option><option *ngFor="let d of h.departments.items()" [value]="d.id">{{ d.name }}</option></select></div>
+      <div class="col-md-6"><label class="form-label required" for="s-e">Email</label><input id="s-e" type="email" class="form-control" formControlName="email" [class.is-invalid]="bad('email')" /></div>
+      <div class="col-md-6"><label class="form-label required" for="s-p">Phone</label><input id="s-p" class="form-control" formControlName="phone" [class.is-invalid]="bad('phone')" /></div>
+      <div class="col-md-6"><label class="form-label" for="s-s">Shift</label><select id="s-s" class="form-select" formControlName="shift"><option>Morning</option><option>Evening</option><option>Night</option><option>General</option></select></div>
+      <div class="col-md-6"><label class="form-label" for="s-j">Joined on</label><input id="s-j" type="date" class="form-control" formControlName="joinedOn" [max]="today" /></div>
+    </div>
+  </form>
+  <ng-container modal-footer>
+    <button class="btn btn-light" type="button" (click)="formOpen.set(false)">Cancel</button>
+    <button class="btn btn-primary" type="submit" form="stfForm" [disabled]="saving()"><span *ngIf="saving()" class="spinner-border spinner-border-sm me-2"></span>Save</button>
+  </ng-container>
+</app-modal>

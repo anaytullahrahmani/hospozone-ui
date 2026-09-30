@@ -1,0 +1,62 @@
+<ng-container *ngIf="dep() as d; else missing">
+  <section class="page-banner">
+    <div class="container position-relative">
+      <nav aria-label="breadcrumb"><ol class="breadcrumb small mb-2"><li class="breadcrumb-item"><a routerLink="/">Home</a></li><li class="breadcrumb-item"><a routerLink="/departments">Departments</a></li><li class="breadcrumb-item active">{{ d.name }}</li></ol></nav>
+      <div class="d-flex gap-3 align-items-center mb-2">
+        <span class="dep-ico" [style.background]="tone()[0]" [style.color]="tone()[1]"><i class="bi" [class]="'bi bi-' + d.icon"></i></span>
+        <h1 class="mb-0">{{ d.name }}</h1>
+      </div>
+      <p>{{ d.shortDescription }}</p>
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        <a routerLink="/book-appointment" [queryParams]="{ department: d.id }" class="btn btn-light btn-pill fw-bold"><i class="bi bi-calendar-plus me-1"></i>Book in {{ d.name }}</a>
+        <span class="badge-floor"><i class="bi bi-geo-alt me-1"></i>{{ d.floor }}</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="section pt-4">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-lg-8">
+          <div class="mn-card mn-card-body mb-4">
+            <h2 class="h5">Overview</h2>
+            <p class="text-muted mb-0">{{ d.description }}</p>
+          </div>
+          <div class="row g-4">
+            <div class="col-md-6">
+              <div class="mn-card mn-card-body h-100">
+                <h2 class="h6 mb-3"><i class="bi bi-clipboard2-pulse me-2 text-primary"></i>Services</h2>
+                <ul class="check"><li *ngFor="let s of d.services"><i class="bi bi-check2-circle"></i>{{ s }}</li></ul>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="mn-card mn-card-body h-100">
+                <h2 class="h6 mb-3"><i class="bi bi-hospital me-2 text-primary"></i>Facilities</h2>
+                <ul class="check"><li *ngFor="let f of d.facilities"><i class="bi bi-check2-circle"></i>{{ f }}</li></ul>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="mn-card mn-card-body cta-side">
+            <h2 class="h6">Need help choosing a doctor?</h2>
+            <p class="small text-muted">Our care coordinators can guide you to the right specialist.</p>
+            <a href="tel:+911204567800" class="btn btn-soft w-100 mb-2"><i class="bi bi-telephone me-1"></i>Call +91 120 456 7800</a>
+            <a routerLink="/book-appointment" [queryParams]="{ department: d.id }" class="btn btn-primary w-100">Book appointment</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-5">
+        <app-section-header [title]="'Doctors in ' + d.name" [subtitle]="doctors().length + ' consultant(s) available for appointments'"></app-section-header>
+        <div class="row g-4" *ngIf="doctors().length; else noDocs">
+          <div class="col-sm-6 col-lg-4 col-xl-3" *ngFor="let doc of doctors()"><app-doctor-card [doctor]="doc"></app-doctor-card></div>
+        </div>
+        <ng-template #noDocs><div class="mn-card"><app-empty-state icon="person-badge" title="No doctors currently available" message="Please call the front desk for assistance."></app-empty-state></div></ng-template>
+      </div>
+    </div>
+  </section>
+</ng-container>
+<ng-template #missing>
+  <div class="container section"><div class="mn-card"><app-empty-state icon="buildings" title="Department not found"><a routerLink="/departments" class="btn btn-primary btn-sm">All departments</a></app-empty-state></div></div>
+</ng-template>

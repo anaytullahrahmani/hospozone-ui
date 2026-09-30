@@ -1,0 +1,6 @@
+<div class="empty text-center" role="status">
+  <div class="ico"><i class="bi" [class]="'bi bi-' + icon" aria-hidden="true"></i></div>
+  <h3 class="h6 mt-3 mb-1">{{ title }}</h3>
+  <p class="text-muted small mb-3" *ngIf="message">{{ message }}</p>
+  <ng-content></ng-content>
+</div>

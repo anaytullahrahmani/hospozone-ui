@@ -1,0 +1,91 @@
+<div class="shell" [class.collapsed]="collapsed()" [ngClass]="'accent-' + accent">
+  <!-- Sidebar -->
+  <div class="sb-backdrop" *ngIf="mobileOpen()" (click)="mobileOpen.set(false)"></div>
+  <aside class="sidebar" [class.open]="mobileOpen()" aria-label="Sidebar navigation">
+    <div class="sb-head">
+      <a routerLink="/" class="brand" aria-label="Go to public website">
+        <span class="mark"><i class="bi bi-plus-lg"></i></span>
+        <span class="word"><b>{{ app.name }}</b><small>{{ label }}</small></span>
+      </a>
+      <button class="btn-close btn-close-white d-md-none ms-auto" (click)="mobileOpen.set(false)" aria-label="Close sidebar"></button>
+    </div>
+
+    <nav class="sb-nav">
+      <ng-container *ngFor="let g of groups()">
+        <div class="sb-group" *ngIf="g.name">{{ g.name }}</div>
+        <a *ngFor="let n of g.items" [routerLink]="base + '/' + n.path" routerLinkActive="active" [attr.title]="n.label">
+          <i class="bi" [class]="'bi bi-' + n.icon"></i><span class="txt">{{ n.label }}</span>
+          <span class="badge-n" *ngIf="n.path === 'notifications' && notif.unreadCount()">{{ notif.unreadCount() }}</span>
+        </a>
+      </ng-container>
+    </nav>
+
+    <div class="sb-foot">
+      <a routerLink="/" class="sb-link" title="Public website"><i class="bi bi-globe2"></i><span class="txt">Public website</span></a>
+      <button type="button" class="sb-link" (click)="logout()" title="Logout"><i class="bi bi-box-arrow-left"></i><span class="txt">Logout</span></button>
+      <button type="button" class="collapse-btn d-none d-lg-flex" (click)="toggleCollapse()" [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'">
+        <i class="bi" [class]="collapsed() ? 'bi bi-chevron-double-right' : 'bi bi-chevron-double-left'"></i>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-col">
+    <header class="topbar">
+      <button class="icon-btn d-md-none" (click)="mobileOpen.set(true)" aria-label="Open sidebar"><i class="bi bi-list fs-4"></i></button>
+      <div class="greet d-none d-sm-block">
+        <b>Hello, {{ greetName() }}</b>
+        <small class="text-muted text-capitalize">{{ auth.role() }} · {{ label }}</small>
+      </div>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        <a *ngIf="auth.role() === 'patient'" routerLink="/book-appointment" class="btn btn-primary btn-sm btn-pill d-none d-sm-inline-flex"><i class="bi bi-calendar-plus me-1"></i>Book</a>
+        <a *ngIf="auth.role() === 'admin' || auth.role() === 'receptionist'" [routerLink]="base + '/appointments'" [queryParams]="{ new: 1 }" class="btn btn-primary btn-sm btn-pill d-none d-sm-inline-flex"><i class="bi bi-plus-lg me-1"></i>New appointment</a>
+
+        <div class="bell-wrap position-relative">
+          <button class="icon-btn position-relative" (click)="bellOpen.set(!bellOpen())" [attr.aria-expanded]="bellOpen()" aria-haspopup="true"
+                  [attr.aria-label]="'Notifications, ' + notif.unreadCount() + ' unread'">
+            <i class="bi bi-bell"></i>
+            <span class="dot-count" *ngIf="notif.unreadCount()">{{ notif.unreadCount() > 9 ? '9+' : notif.unreadCount() }}</span>
+          </button>
+          <div class="pop bell-pop fade-in" *ngIf="bellOpen()">
+            <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom">
+              <b>Notifications</b>
+              <button class="btn btn-link btn-sm p-0" (click)="notif.markAllRead()" [disabled]="!notif.unreadCount()">Mark all read</button>
+            </div>
+            <div class="bell-list">
+              <button *ngFor="let n of latest()" class="bell-item" [class.unread]="!notif.isRead(n)" (click)="openNotification(n.id, n.link)">
+                <span class="ni"><i class="bi" [class]="'bi bi-' + iconFor(n.type)"></i></span>
+                <span class="flex-grow-1 text-start"><b class="d-block">{{ n.title }}</b><small class="text-muted d-block">{{ n.message }}</small><small class="text-muted">{{ n.createdAt | timeAgo }}</small></span>
+              </button>
+              <div *ngIf="!latest().length" class="p-4 text-center text-muted small">You're all caught up.</div>
+            </div>
+            <a class="d-block text-center small py-2 border-top fw-600" [routerLink]="base + '/notifications'">View all</a>
+          </div>
+        </div>
+
+        <div class="user-wrap position-relative">
+          <button class="user-btn" (click)="userOpen.set(!userOpen())" [attr.aria-expanded]="userOpen()" aria-haspopup="true">
+            <app-avatar [src]="auth.user()?.avatar" [name]="auth.user()?.name ?? ''" [size]="32"></app-avatar>
+            <i class="bi bi-chevron-down small d-none d-sm-inline"></i>
+          </button>
+          <div class="pop user-pop fade-in" *ngIf="userOpen()">
+            <div class="px-3 py-2 border-bottom"><b class="d-block">{{ auth.user()?.name }}</b><small class="text-muted">{{ auth.user()?.email }}</small></div>
+            <a *ngIf="auth.role() === 'patient'" [routerLink]="base + '/profile'"><i class="bi bi-person"></i>My profile</a>
+            <a *ngIf="auth.role() === 'admin'" [routerLink]="base + '/settings'"><i class="bi bi-gear"></i>Settings</a>
+            <a routerLink="/"><i class="bi bi-globe2"></i>Public website</a>
+            <button type="button" (click)="logout()"><i class="bi bi-box-arrow-right"></i>Log out</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="content" id="main">
+      <ng-content></ng-content>
+    </main>
+
+    <footer class="shell-foot">
+      <span>© {{ year }} {{ app.name }}</span>
+      <app-credit></app-credit>
+    </footer>
+  </div>
+</div>

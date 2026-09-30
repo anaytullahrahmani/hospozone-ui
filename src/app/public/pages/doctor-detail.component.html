@@ -1,0 +1,86 @@
+<ng-container *ngIf="doctor() as d; else notFound">
+  <section class="page-banner pb-5">
+    <div class="container position-relative">
+      <nav aria-label="breadcrumb"><ol class="breadcrumb small mb-3"><li class="breadcrumb-item"><a routerLink="/">Home</a></li><li class="breadcrumb-item"><a routerLink="/doctors">Doctors</a></li><li class="breadcrumb-item active">{{ d.name }}</li></ol></nav>
+      <div class="d-flex flex-wrap gap-4 align-items-center">
+        <app-avatar [src]="d.photo" [name]="d.name" [size]="112" style="box-shadow:0 0 0 5px rgba(255,255,255,.25);border-radius:50%"></app-avatar>
+        <div>
+          <h1 class="mb-1">{{ d.name }}</h1>
+          <div class="fw-600" style="color:#99f6e4">{{ d.specialization }}</div>
+          <div class="small opacity-75 mt-1">{{ d.qualification }}</div>
+          <div class="d-flex flex-wrap gap-3 small mt-3">
+            <span><i class="bi bi-star-fill text-warning me-1"></i>{{ d.rating }} rating</span>
+            <span><i class="bi bi-award me-1"></i>{{ d.experienceYears }} years</span>
+            <span><i class="bi bi-translate me-1"></i>{{ d.languages.join(', ') }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section pt-4">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-lg-8">
+          <div class="mn-card mn-card-body mb-4">
+            <h2 class="h5">About {{ d.name.split(' ').slice(0, 2).join(' ') }}</h2>
+            <p class="text-muted mb-0">{{ d.about }}</p>
+          </div>
+          <div class="row g-4 mb-4">
+            <div class="col-md-6">
+              <div class="mn-card mn-card-body h-100">
+                <h2 class="h6"><i class="bi bi-mortarboard me-2 text-primary"></i>Education</h2>
+                <ul class="timeline mt-3">
+                  <li *ngFor="let e of d.education"><span class="dot"><i class="bi bi-dot"></i></span><b class="d-block small">{{ e.degree }}</b><small class="text-muted">{{ e.institute }} · {{ e.year }}</small></li>
+                </ul>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="mn-card mn-card-body h-100">
+                <h2 class="h6"><i class="bi bi-briefcase me-2 text-primary"></i>Experience</h2>
+                <ul class="timeline mt-3">
+                  <li *ngFor="let e of d.experience"><span class="dot"><i class="bi bi-dot"></i></span><b class="d-block small">{{ e.role }}</b><small class="text-muted">{{ e.place }} · {{ e.years }}</small></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="mn-card mn-card-body">
+            <h2 class="h6 mb-3"><i class="bi bi-calendar-week me-2 text-primary"></i>Weekly schedule</h2>
+            <div class="week">
+              <div *ngFor="let w of week" class="wk" [class.on]="d.availableDays.includes(w)">
+                <b>{{ w }}</b><small>{{ d.availableDays.includes(w) ? d.startTime + '–' + d.endTime : 'Off' }}</small>
+              </div>
+            </div>
+            <p class="small text-muted mt-3 mb-0"><i class="bi bi-geo-alt me-1"></i>{{ dept()?.name }} · {{ dept()?.floor }} · Room {{ d.room }}</p>
+          </div>
+        </div>
+
+        <div class="col-lg-4">
+          <div class="mn-card mn-card-body sticky-lg-top" style="top: 90px">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <span class="text-muted small">Consultation fee</span><b class="fs-4">{{ d.consultationFee | inr }}</b>
+            </div>
+            <div class="small fw-600 mb-2">Upcoming open slots</div>
+            <div class="d-flex gap-2 overflow-auto pb-2 mb-2">
+              <button *ngFor="let day of nextDays()" class="btn btn-sm day-btn" [class.btn-primary]="day.date === selDate()" [class.btn-light]="day.date !== selDate()" [disabled]="!day.open" (click)="selDate.set(day.date)">
+                <small class="d-block">{{ day.wk }}</small>{{ day.num }}
+              </button>
+            </div>
+            <div class="slots" *ngIf="slots().length; else noSlots">
+              <a *ngFor="let s of slots()" class="slot" [class.disabled]="!s.available" [attr.aria-disabled]="!s.available"
+                 [routerLink]="s.available ? '/book-appointment' : null" [queryParams]="{ department: d.departmentId, doctor: d.id, date: selDate(), time: s.time }">{{ s.label }}</a>
+            </div>
+            <ng-template #noSlots><p class="small text-muted">No slots on this day.</p></ng-template>
+            <a class="btn btn-primary w-100 mt-3" [class.disabled]="!d.acceptingAppointments" routerLink="/book-appointment" [queryParams]="{ department: d.departmentId, doctor: d.id }">
+              <i class="bi bi-calendar-plus me-1"></i>Book appointment
+            </a>
+            <p class="small text-muted text-center mt-2 mb-0" *ngIf="!d.acceptingAppointments">Currently not accepting new appointments.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</ng-container>
+<ng-template #notFound>
+  <div class="container section"><div class="mn-card"><app-empty-state icon="person-x" title="Doctor not found" message="This profile may have been removed."><a routerLink="/doctors" class="btn btn-primary btn-sm">Browse doctors</a></app-empty-state></div></div>
+</ng-template>

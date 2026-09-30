@@ -1,0 +1,64 @@
+<app-page-header title="Billing & payments" subtitle="Invoices for your consultations, tests and medicines"></app-page-header>
+<div class="row g-3 mb-4">
+  <div class="col-sm-4"><app-stat-card label="Outstanding" [value]="(outstanding() | inr)" icon="hourglass-split" tone="amber"></app-stat-card></div>
+  <div class="col-sm-4"><app-stat-card label="Paid (all time)" [value]="(paid() | inr)" icon="check2-circle" tone="green"></app-stat-card></div>
+  <div class="col-sm-4"><app-stat-card label="Invoices" [value]="list().length" icon="receipt" tone="indigo"></app-stat-card></div>
+</div>
+<div class="mn-card mb-4">
+  <div class="mn-card-header"><h2>Invoices</h2></div>
+  <div class="table-responsive" *ngIf="list().length; else empty">
+    <table class="table table-mn">
+      <thead><tr><th>Invoice</th><th>Date</th><th>Doctor</th><th>Services</th><th class="text-end">Total</th><th class="text-end">Balance</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        <tr *ngFor="let i of list()">
+          <td class="fw-600">{{ i.code }}</td>
+          <td class="text-nowrap">{{ i.date | niceDate }}</td>
+          <td>{{ h.doctorName(i.doctorId) }}</td>
+          <td class="small text-muted">{{ services(i) }}</td>
+          <td class="text-end">{{ h.invoices.total(i) | inr }}</td>
+          <td class="text-end fw-600">{{ (i.status === 'Refunded' ? 0 : h.invoices.balance(i)) | inr }}</td>
+          <td><app-status-badge [status]="i.status"></app-status-badge></td>
+          <td class="text-end text-nowrap">
+            <button class="btn btn-light btn-sm me-1" (click)="view.set(i)">View</button>
+            <button class="btn btn-primary btn-sm" *ngIf="i.status === 'Pending' || i.status === 'Partially Paid'" (click)="openPay(i)">Pay</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <ng-template #empty><app-empty-state icon="receipt" title="No invoices yet"></app-empty-state></ng-template>
+</div>
+
+<div class="mn-card">
+  <div class="mn-card-header"><h2>Payment history</h2></div>
+  <div class="table-responsive" *ngIf="payments().length; else noPay">
+    <table class="table table-mn">
+      <thead><tr><th>Receipt</th><th>Date</th><th>Invoice</th><th>Method</th><th>Reference</th><th class="text-end">Amount</th></tr></thead>
+      <tbody><tr *ngFor="let p of payments()"><td>{{ p.code }}</td><td>{{ p.date | niceDate }}</td><td>{{ h.invoices.byId(p.invoiceId)?.code }}</td><td>{{ p.method }}</td><td class="text-muted small">{{ p.reference }}</td>
+        <td class="text-end fw-600" [class.text-success]="p.type === 'Refund'">{{ p.type === 'Refund' ? '+ ' : '' }}{{ p.amount | inr }}</td></tr></tbody>
+    </table>
+  </div>
+  <ng-template #noPay><app-empty-state icon="credit-card" title="No payments yet"></app-empty-state></ng-template>
+</div>
+
+<app-modal [open]="!!view()" title="Invoice" size="lg" (close)="view.set(null)">
+  <app-invoice-view *ngIf="view() as i" [inv]="i"></app-invoice-view>
+  <ng-container modal-footer><button class="btn btn-light" (click)="print()"><i class="bi bi-printer me-1"></i>Print</button><button class="btn btn-primary" (click)="view.set(null)">Close</button></ng-container>
+</app-modal>
+
+<app-modal [open]="!!pay()" title="Pay invoice" [subtitle]="pay()?.code ?? ''" size="sm" (close)="pay.set(null)">
+  <ng-container *ngIf="pay() as i">
+    <div class="d-flex justify-content-between mb-3"><span class="text-muted">Balance due</span><b class="fs-5">{{ h.invoices.balance(i) | inr }}</b></div>
+    <label class="form-label" for="pm">Payment method</label>
+    <div class="d-grid gap-2 mb-3" id="pm" role="radiogroup">
+      <label *ngFor="let m of methods" class="pay-opt" [class.on]="method === m.key">
+        <input type="radio" name="pm" class="form-check-input me-2" [value]="m.key" [(ngModel)]="method" /><i class="bi me-2" [class]="'bi bi-' + m.icon + ' me-2'"></i>{{ m.key }}
+      </label>
+    </div>
+    <p class="small text-muted mb-0"><i class="bi bi-lock me-1"></i>Demo payment — no real transaction is made.</p>
+  </ng-container>
+  <ng-container modal-footer>
+    <button class="btn btn-light" (click)="pay.set(null)">Cancel</button>
+    <button class="btn btn-primary" [disabled]="paying()" (click)="confirmPay()"><span *ngIf="paying()" class="spinner-border spinner-border-sm me-2"></span>Pay {{ pay() ? (h.invoices.balance(pay()!) | inr) : '' }}</button>
+  </ng-container>
+</app-modal>

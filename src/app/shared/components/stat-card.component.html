@@ -1,0 +1,10 @@
+<div class="stat mn-card h-100" [class.stat-accent]="accent">
+  <div class="d-flex align-items-start justify-content-between gap-2">
+    <div>
+      <div class="label">{{ label }}</div>
+      <div class="value">{{ value }}</div>
+      <div class="hint" *ngIf="hint">{{ hint }}</div>
+    </div>
+    <span class="ico" [style.background]="bg" [style.color]="fg"><i class="bi" [class]="'bi bi-' + icon" aria-hidden="true"></i></span>
+  </div>
+</div>

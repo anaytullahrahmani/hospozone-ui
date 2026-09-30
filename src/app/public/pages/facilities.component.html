@@ -1,0 +1,24 @@
+<section class="page-banner">
+  <div class="container position-relative">
+    <nav aria-label="breadcrumb"><ol class="breadcrumb small mb-2"><li class="breadcrumb-item"><a routerLink="/">Home</a></li><li class="breadcrumb-item active">Facilities</li></ol></nav>
+    <h1>Hospital facilities</h1>
+    <p>Modern infrastructure designed around infection control, speed and comfort.</p>
+  </div>
+</section>
+<section class="section">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-sm-6 col-lg-3" *ngFor="let f of facilities">
+        <div class="mn-card card-lift h-100 overflow-hidden">
+          <div class="art" [style.background]="'linear-gradient(135deg,' + tone(f.image)[0] + ', #fff)'"><i class="bi" [class]="'bi bi-' + f.icon" [style.color]="tone(f.image)[1]"></i></div>
+          <div class="p-3"><h2 class="h6 mb-1">{{ f.name }}</h2><p class="small text-muted mb-0">{{ f.description }}</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="row g-4 mt-2">
+      <div class="col-md-4" *ngFor="let a of amenities">
+        <div class="d-flex gap-3 p-3 mn-card h-100"><i class="bi fs-4 text-primary" [class]="'bi bi-' + a.icon + ' fs-4 text-primary'"></i><div><b class="d-block">{{ a.title }}</b><small class="text-muted">{{ a.text }}</small></div></div>
+      </div>
+    </div>
+  </div>
+</section>

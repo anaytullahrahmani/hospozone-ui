@@ -1,0 +1,81 @@
+<app-page-header title="Departments" [subtitle]="h.departments.active().length + ' active of ' + h.departments.items().length">
+  <button class="btn btn-primary btn-sm" (click)="openForm(null)"><i class="bi bi-plus-lg me-1"></i>Add department</button>
+</app-page-header>
+
+<div class="toolbar mb-3">
+  <div class="search"><i class="bi bi-search"></i><label for="dq" class="visually-hidden">Search</label><input id="dq" class="form-control" placeholder="Search departments" [ngModel]="q()" (ngModelChange)="q.set($event)" /></div>
+  <select class="form-select" aria-label="Status" [ngModel]="status()" (ngModelChange)="status.set($event)"><option value="">All</option><option>Active</option><option>Inactive</option></select>
+</div>
+
+<div class="row g-3" *ngIf="list().length; else empty">
+  <div class="col-md-6 col-xl-4" *ngFor="let d of list()">
+    <div class="mn-card dept-card-admin h-100 d-flex flex-column" [class.opacity-75]="d.status === 'Inactive'">
+      <div class="p-3 d-flex gap-3 align-items-start">
+        <span class="ico" [style.background]="tone(d.slug)[0]" [style.color]="tone(d.slug)[1]"><i class="bi" [class]="'bi bi-' + d.icon"></i></span>
+        <div class="flex-grow-1 min-w-0">
+          <div class="d-flex justify-content-between gap-2"><h2 class="h6 mb-0">{{ d.name }}</h2><app-status-badge [status]="d.status"></app-status-badge></div>
+          <small class="text-muted">{{ d.id }} · {{ d.floor }}</small>
+          <p class="small text-muted mb-0 mt-1">{{ d.shortDescription }}</p>
+        </div>
+      </div>
+      <div class="px-3 pb-3 small">
+        <div class="d-flex gap-3 mb-2"><span><b>{{ doctorsIn(d.id).length }}</b> doctors</span><span><b>{{ d.services.length }}</b> services</span><span><b>{{ apptCount(d.id) }}</b> appts</span></div>
+        <div class="d-flex align-items-center gap-1" *ngIf="doctorsIn(d.id).length">
+          <app-avatar *ngFor="let doc of doctorsIn(d.id).slice(0, 5)" [src]="doc.photo" [name]="doc.name" [size]="26"></app-avatar>
+        </div>
+      </div>
+      <div class="mt-auto border-top px-3 py-2 d-flex gap-1 flex-wrap">
+        <button class="btn btn-sm btn-light" (click)="openForm(d)"><i class="bi bi-pencil me-1"></i>Edit</button>
+        <button class="btn btn-sm btn-light" (click)="manage.set(d)"><i class="bi bi-people me-1"></i>Doctors</button>
+        <button class="btn btn-sm btn-light" (click)="toggle(d)">{{ d.status === 'Active' ? 'Deactivate' : 'Activate' }}</button>
+        <button class="btn btn-sm btn-light text-danger ms-auto" (click)="remove(d)" aria-label="Delete department"><i class="bi bi-trash"></i></button>
+      </div>
+    </div>
+  </div>
+</div>
+<ng-template #empty><div class="mn-card"><app-empty-state icon="buildings" title="No departments found"></app-empty-state></div></ng-template>
+
+<!-- Form -->
+<app-modal [open]="formOpen()" [title]="editing() ? 'Edit department' : 'Add department'" size="lg" (close)="formOpen.set(false)">
+  <form [formGroup]="form" id="depForm" (ngSubmit)="save()" novalidate>
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label required" for="dp-n">Name</label><input id="dp-n" class="form-control" formControlName="name" [class.is-invalid]="bad('name')" /></div>
+      <div class="col-md-3"><label class="form-label" for="dp-i">Icon</label><select id="dp-i" class="form-select" formControlName="icon"><option *ngFor="let i of icons" [value]="i">{{ i }}</option></select></div>
+      <div class="col-md-3 d-flex align-items-end"><span class="ico-prev"><i class="bi" [class]="'bi bi-' + form.controls.icon.value"></i></span></div>
+      <div class="col-md-6"><label class="form-label required" for="dp-f">Floor / location</label><input id="dp-f" class="form-control" formControlName="floor" [class.is-invalid]="bad('floor')" /></div>
+      <div class="col-md-6"><label class="form-label" for="dp-h">Head of department</label><select id="dp-h" class="form-select" formControlName="headDoctorId"><option value="">—</option><option *ngFor="let d of h.doctors.items()" [value]="d.id">{{ d.name }}</option></select></div>
+      <div class="col-12"><label class="form-label required" for="dp-s">Short description</label><input id="dp-s" class="form-control" formControlName="shortDescription" maxlength="90" [class.is-invalid]="bad('shortDescription')" /></div>
+      <div class="col-12"><label class="form-label required" for="dp-d">Description</label><textarea id="dp-d" rows="3" class="form-control" formControlName="description" [class.is-invalid]="bad('description')"></textarea></div>
+      <div class="col-md-6">
+        <label class="form-label" for="dp-sv">Services</label>
+        <div class="input-group input-group-sm mb-2"><input id="dp-sv" class="form-control" [(ngModel)]="newService" [ngModelOptions]="{ standalone: true }" (keydown.enter)="$event.preventDefault(); addItem('services')" placeholder="Add a service" /><button class="btn btn-soft" type="button" (click)="addItem('services')">Add</button></div>
+        <div class="chip-list"><span class="chip" *ngFor="let s of services(); let i = index">{{ s }}<button type="button" (click)="removeItem('services', i)" [attr.aria-label]="'Remove ' + s"><i class="bi bi-x"></i></button></span></div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="dp-fc">Facilities</label>
+        <div class="input-group input-group-sm mb-2"><input id="dp-fc" class="form-control" [(ngModel)]="newFacility" [ngModelOptions]="{ standalone: true }" (keydown.enter)="$event.preventDefault(); addItem('facilities')" placeholder="Add a facility" /><button class="btn btn-soft" type="button" (click)="addItem('facilities')">Add</button></div>
+        <div class="chip-list"><span class="chip" *ngFor="let s of facilities(); let i = index">{{ s }}<button type="button" (click)="removeItem('facilities', i)" [attr.aria-label]="'Remove ' + s"><i class="bi bi-x"></i></button></span></div>
+      </div>
+    </div>
+  </form>
+  <ng-container modal-footer>
+    <button class="btn btn-light" type="button" (click)="formOpen.set(false)">Cancel</button>
+    <button class="btn btn-primary" type="submit" form="depForm" [disabled]="saving()"><span *ngIf="saving()" class="spinner-border spinner-border-sm me-2"></span>Save</button>
+  </ng-container>
+</app-modal>
+
+<!-- Manage doctors -->
+<app-modal [open]="!!manage()" [title]="'Doctors in ' + (manage()?.name ?? '')" subtitle="Assign doctors to this department" (close)="manage.set(null)">
+  <ng-container *ngIf="manage() as m">
+    <div class="d-flex align-items-center gap-2 py-2 border-bottom" *ngFor="let d of doctorsIn(m.id)">
+      <app-avatar [src]="d.photo" [name]="d.name" [size]="32"></app-avatar><span class="flex-grow-1"><b class="d-block small">{{ d.name }}</b><small class="text-muted">{{ d.specialization }}</small></span>
+      <span *ngIf="m.headDoctorId === d.id" class="badge text-bg-light">Head</span>
+    </div>
+    <app-empty-state *ngIf="!doctorsIn(m.id).length" icon="person-badge" title="No doctors assigned"></app-empty-state>
+    <label class="form-label mt-3" for="asg">Add doctor from another department</label>
+    <div class="input-group">
+      <select id="asg" class="form-select" [(ngModel)]="assignId"><option value="">Select doctor</option><option *ngFor="let d of others(m.id)" [value]="d.id">{{ d.name }} — {{ h.departmentName(d.departmentId) }}</option></select>
+      <button class="btn btn-primary" [disabled]="!assignId" (click)="assign(m)">Assign</button>
+    </div>
+  </ng-container>
+</app-modal>

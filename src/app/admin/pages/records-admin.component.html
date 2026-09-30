@@ -1,0 +1,80 @@
+<app-page-header title="Medical records" [subtitle]="t.total() + ' visit records'">
+  <button class="btn btn-primary btn-sm" (click)="openForm(null)"><i class="bi bi-journal-plus me-1"></i>New record</button>
+</app-page-header>
+
+<div class="row g-4">
+  <div class="col-xl-7">
+    <div class="mn-card">
+      <div class="mn-card-header">
+        <div class="toolbar w-100">
+          <div class="search"><i class="bi bi-search"></i><label class="visually-hidden" for="rs">Search</label><input id="rs" class="form-control" placeholder="Patient, diagnosis, symptom" [ngModel]="t.search()" (ngModelChange)="t.setSearch($event)" /></div>
+          <select *ngIf="!ctx.isDoctor()" class="form-select" aria-label="Doctor" [ngModel]="t.filter('doc')" (ngModelChange)="t.setFilter('doc', $event)"><option value="">All doctors</option><option *ngFor="let d of h.doctors.items()" [value]="d.id">{{ d.name }}</option></select>
+        </div>
+      </div>
+      <div class="table-responsive" *ngIf="t.total(); else empty">
+        <table class="table table-mn">
+          <thead><tr>
+            <th class="sortable" (click)="t.sortBy('visitDate')" [attr.aria-sort]="t.ariaSort('visitDate')">Visit <i class="bi" [class]="t.sortIcon('visitDate')"></i></th>
+            <th>Patient</th><th>Diagnosis</th><th>Doctor</th><th>Follow-up</th>
+          </tr></thead>
+          <tbody>
+            <tr *ngFor="let r of t.pageRows()" (click)="sel.set(r)" style="cursor: pointer" [class.table-active]="sel()?.id === r.id">
+              <td class="text-nowrap small">{{ r.visitDate | niceDate }}</td>
+              <td class="fw-600">{{ h.patientName(r.patientId) }}</td>
+              <td class="small">{{ r.diagnosis }}</td>
+              <td class="small">{{ h.doctorName(r.doctorId) }}</td>
+              <td class="small text-nowrap" [class.text-danger]="r.followUpDate && r.followUpDate < today">{{ r.followUpDate ? (r.followUpDate | niceDate) : '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <ng-template #empty><app-empty-state icon="journal" title="No records found"></app-empty-state></ng-template>
+      <app-pagination [page]="t.page()" [pageSize]="t.pageSize()" [total]="t.total()" (pageChange)="t.page.set($event)"></app-pagination>
+    </div>
+  </div>
+
+  <div class="col-xl-5">
+    <div class="mn-card sticky-xl-top" style="top: 84px">
+      <ng-container *ngIf="sel() as r; else pick">
+        <div class="mn-card-header"><div><h2>{{ h.patientName(r.patientId) }}</h2><small class="text-muted">{{ r.id }}</small></div>
+          <div class="d-flex gap-1"><a class="btn btn-icon btn-light" [routerLink]="['/admin/patients', r.patientId]" aria-label="Open patient"><i class="bi bi-person"></i></a><button class="btn btn-icon btn-light" (click)="openForm(r)" aria-label="Edit record"><i class="bi bi-pencil"></i></button><button class="btn btn-icon btn-light text-danger" (click)="remove(r)" aria-label="Delete record"><i class="bi bi-trash"></i></button></div></div>
+        <div class="mn-card-body"><app-record-view [rec]="r"></app-record-view></div>
+        <div class="mn-card-body border-top">
+          <h3 class="h6 mb-3">Patient history</h3>
+          <ul class="timeline">
+            <li *ngFor="let x of history()"><span class="dot"><i class="bi bi-journal-medical"></i></span><a href="#" (click)="$event.preventDefault(); sel.set(x)" class="small fw-600" [class.text-dark]="x.id === r.id">{{ x.diagnosis }}</a><small class="d-block text-muted">{{ x.visitDate | niceDate }} · {{ h.doctorName(x.doctorId) }}</small></li>
+          </ul>
+        </div>
+      </ng-container>
+      <ng-template #pick><app-empty-state icon="hand-index" title="Select a record" message="Click a row to see the full visit details and timeline."></app-empty-state></ng-template>
+    </div>
+  </div>
+</div>
+
+<app-modal [open]="formOpen()" [title]="editing() ? 'Edit medical record' : 'New medical record'" size="lg" (close)="formOpen.set(false)">
+  <form [formGroup]="form" id="recForm" (ngSubmit)="save()" novalidate>
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label required" for="mr-p">Patient</label>
+        <select id="mr-p" class="form-select" formControlName="patientId" [class.is-invalid]="bad('patientId')"><option value="" disabled>Select</option><option *ngFor="let p of ctx.patientOptions()" [value]="p.id">{{ p.name }} · {{ p.id }}</option></select></div>
+      <div class="col-md-6"><label class="form-label required" for="mr-d">Doctor</label>
+        <select id="mr-d" class="form-select" formControlName="doctorId" [class.is-invalid]="bad('doctorId')"><option value="" disabled>Select</option><option *ngFor="let d of ctx.doctorOptions()" [value]="d.id">{{ d.name }}</option></select></div>
+      <div class="col-md-6"><label class="form-label" for="mr-a">Linked appointment</label>
+        <select id="mr-a" class="form-select" formControlName="appointmentId"><option value="">None</option><option *ngFor="let a of visits()" [value]="a.id">{{ a.code }} · {{ a.date }} · {{ h.doctorName(a.doctorId) }}</option></select></div>
+      <div class="col-6 col-md-3"><label class="form-label required" for="mr-v">Visit date</label><input id="mr-v" type="date" class="form-control" formControlName="visitDate" [max]="today" /></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="mr-f">Follow-up</label><input id="mr-f" type="date" class="form-control" formControlName="followUpDate" /></div>
+      <div class="col-12"><label class="form-label required" for="mr-s">Symptoms <small class="text-muted">(comma separated)</small></label><input id="mr-s" class="form-control" formControlName="symptoms" [class.is-invalid]="bad('symptoms')" /></div>
+      <div class="col-12"><label class="form-label required" for="mr-dx">Diagnosis</label><input id="mr-dx" class="form-control" formControlName="diagnosis" [class.is-invalid]="bad('diagnosis')" /></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="mr-bp">BP</label><input id="mr-bp" class="form-control" formControlName="bp" placeholder="120/80" /></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="mr-pu">Pulse</label><input id="mr-pu" type="number" class="form-control" formControlName="pulse" /></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="mr-t">Temp (°F)</label><input id="mr-t" type="number" step="0.1" class="form-control" formControlName="tempF" /></div>
+      <div class="col-6 col-md-3"><label class="form-label" for="mr-o">SpO₂ (%)</label><input id="mr-o" type="number" class="form-control" formControlName="spo2" /></div>
+      <div class="col-md-6"><label class="form-label" for="mr-h">Medical history</label><textarea id="mr-h" rows="2" class="form-control" formControlName="medicalHistory"></textarea></div>
+      <div class="col-md-6"><label class="form-label" for="mr-n">Doctor's notes</label><textarea id="mr-n" rows="2" class="form-control" formControlName="doctorNotes"></textarea></div>
+      <div class="col-12"><label class="form-label required" for="mr-tr">Treatment plan</label><textarea id="mr-tr" rows="2" class="form-control" formControlName="treatment" [class.is-invalid]="bad('treatment')"></textarea></div>
+    </div>
+  </form>
+  <ng-container modal-footer>
+    <button class="btn btn-light" type="button" (click)="formOpen.set(false)">Cancel</button>
+    <button class="btn btn-primary" type="submit" form="recForm" [disabled]="saving()"><span *ngIf="saving()" class="spinner-border spinner-border-sm me-2"></span>Save record</button>
+  </ng-container>
+</app-modal>

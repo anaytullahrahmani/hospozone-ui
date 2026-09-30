@@ -1,0 +1,42 @@
+// ─── App design tokens (Bootstrap overrides) ───────────────────────────
+// Inspired by a clean real-estate portal language: one strong brand hue,
+// neutral canvas, soft shadows, 12px radius cards.
+
+$primary: #0d7c7a;
+$secondary: #5b6474;
+$success: #16a34a;
+$info: #2563eb;
+$warning: #d97706;
+$danger: #dc2626;
+$light: #f5f7fa;
+$dark: #101828;
+
+$body-color: #1d2939;
+$body-bg: #ffffff;
+$border-color: #e6e9ef;
+
+$font-family-sans-serif: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+$font-size-base: 0.9375rem;
+$headings-font-weight: 700;
+$headings-color: #101828;
+$line-height-base: 1.6;
+
+$border-radius: 0.625rem;
+$border-radius-sm: 0.5rem;
+$border-radius-lg: 0.875rem;
+$border-radius-pill: 50rem;
+
+$btn-padding-y: 0.55rem;
+$btn-padding-x: 1.1rem;
+$btn-font-weight: 600;
+$input-padding-y: 0.55rem;
+$input-focus-border-color: #5fb3b1;
+$input-focus-box-shadow: 0 0 0 0.2rem rgba(13, 124, 122, 0.15);
+
+$box-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
+$box-shadow: 0 4px 16px rgba(16, 24, 40, 0.08);
+$box-shadow-lg: 0 12px 32px rgba(16, 24, 40, 0.12);
+
+$table-cell-padding-y: 0.75rem;
+$table-cell-padding-x: 0.875rem;
+$enable-negative-margins: true;
